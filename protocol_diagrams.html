@@ -1,0 +1,2009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Network Protocol - Architecture & Attack Diagrams</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+        
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .content {
+            padding: 40px;
+        }
+        
+        .section {
+            margin-bottom: 60px;
+        }
+        
+        .section-title {
+            font-size: 2em;
+            color: #2c3e50;
+            margin-bottom: 30px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+        }
+        
+        .diagram-container {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .diagram-title {
+            font-size: 1.5em;
+            color: #34495e;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: 600;
+        }
+        
+        .attack-status {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+        
+        .status-fail {
+            background: #e74c3c;
+            color: white;
+        }
+        
+        .status-success {
+            background: #27ae60;
+            color: white;
+        }
+        
+        svg {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        
+        .legend {
+            background: #ecf0f1;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+        
+        .legend-item {
+            display: inline-block;
+            margin-right: 20px;
+            margin-bottom: 10px;
+        }
+        
+        .legend-color {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            margin-right: 5px;
+            vertical-align: middle;
+        }
+        
+        .description {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin-top: 15px;
+            border-radius: 5px;
+        }
+        
+        .defense {
+            background: #d4edda;
+            border-left: 4px solid #28a745;
+            padding: 15px;
+            margin-top: 15px;
+            border-radius: 5px;
+        }
+        
+        .attack-flow {
+            background: #f8d7da;
+            border-left: 4px solid #dc3545;
+            padding: 15px;
+            margin-top: 15px;
+            border-radius: 5px;
+        }
+        
+        footer {
+            background: #2c3e50;
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .toc {
+            background: #e8f4f8;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+        
+        .toc h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+        }
+        
+        .toc ul {
+            list-style: none;
+            padding-left: 20px;
+        }
+        
+        .toc li {
+            margin-bottom: 8px;
+        }
+        
+        .toc a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        
+        .toc a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Secure Network Protocol</h1>
+            <p>Architecture & Security Attack Analysis</p>
+        </header>
+        
+        <div class="content">
+            <!-- Table of Contents -->
+            <div class="toc">
+                <h3>Table of Contents</h3>
+                <ul>
+                    <li><a href="#architecture">System Architecture</a></li>
+                    <li><a href="#fsm">Protocol Finite State Machine</a></li>
+                    <li><a href="#message-format">Message Format Structure</a></li>
+                    <li><a href="#protocol-flow">Complete Protocol Flow</a></li>
+                    <li><a href="#message-flow">Message Flow Sequence</a></li>
+                    <li><a href="#key-ratcheting">Key Ratcheting Mechanism</a></li>
+                    <li><a href="#encryption-decryption">Message Encryption & Decryption</a></li>
+                    <li><a href="#replay">Attack 1: REPLAY</a></li>
+                    <li><a href="#modify">Attack 2: MODIFY</a></li>
+                    <li><a href="#drop">Attack 3: DROP</a></li>
+                    <li><a href="#reorder">Attack 4: REORDER</a></li>
+                    <li><a href="#store-forward">Attack 5: REORDER_STORE_FORWARD</a></li>
+                    <li><a href="#reflect">Attack 6: REFLECT</a></li>
+                </ul>
+            </div>
+            
+            <!-- System Architecture -->
+            <div id="architecture" class="section">
+                <h2 class="section-title">System Architecture</h2>
+                <div class="diagram-container">
+                    <h3 class="diagram-title">High-Level Architecture</h3>
+                    <svg viewBox="0 0 1200 600" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Client -->
+                        <rect x="50" y="50" width="200" height="150" fill="#3498db" stroke="#2980b9" stroke-width="3" rx="10"/>
+                        <text x="150" y="110" text-anchor="middle" fill="white" font-size="20" font-weight="bold">Client</text>
+                        <text x="150" y="140" text-anchor="middle" fill="white" font-size="14">client.py</text>
+                        
+                        <!-- Server -->
+                        <rect x="950" y="50" width="200" height="150" fill="#e74c3c" stroke="#c0392b" stroke-width="3" rx="10"/>
+                        <text x="1050" y="110" text-anchor="middle" fill="white" font-size="20" font-weight="bold">Server</text>
+                        <text x="1050" y="140" text-anchor="middle" fill="white" font-size="14">server.py</text>
+                        
+                        <!-- Secure Channel -->
+                        <defs>
+                            <marker id="arrowRight" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+                                <path d="M0,0 L0,6 L9,3 z" fill="#27ae60" />
+                            </marker>
+                            <marker id="arrowLeft" markerWidth="10" markerHeight="10" refX="0" refY="3" orient="auto" markerUnits="strokeWidth">
+                                <path d="M9,0 L9,6 L0,3 z" fill="#27ae60" />
+                            </marker>
+                        </defs>
+                        
+                        <line x1="260" y1="100" x2="940" y2="100" stroke="#27ae60" stroke-width="3" marker-end="url(#arrowRight)"/>
+                        <line x1="940" y1="140" x2="260" y2="140" stroke="#27ae60" stroke-width="3" marker-end="url(#arrowLeft)"/>
+                        <text x="600" y="90" text-anchor="middle" fill="#27ae60" font-size="16" font-weight="bold">Secure Channel</text>
+                        
+                        <!-- Protocol FSM -->
+                        <rect x="400" y="250" width="400" height="120" fill="#9b59b6" stroke="#8e44ad" stroke-width="3" rx="10"/>
+                        <text x="600" y="290" text-anchor="middle" fill="white" font-size="18" font-weight="bold">Protocol FSM</text>
+                        <text x="600" y="315" text-anchor="middle" fill="white" font-size="14">protocol_fsm.py</text>
+                        <text x="600" y="335" text-anchor="middle" fill="white" font-size="12">• Message Building</text>
+                        <text x="600" y="353" text-anchor="middle" fill="white" font-size="12">• Verification & Authentication</text>
+                        
+                        <!-- Crypto Utils -->
+                        <rect x="400" y="420" width="400" height="120" fill="#f39c12" stroke="#e67e22" stroke-width="3" rx="10"/>
+                        <text x="600" y="460" text-anchor="middle" fill="white" font-size="18" font-weight="bold">Crypto Utilities</text>
+                        <text x="600" y="485" text-anchor="middle" fill="white" font-size="14">crypto_utils.py</text>
+                        <text x="600" y="505" text-anchor="middle" fill="white" font-size="12">AES-CBC | HMAC-SHA256 | SHA256</text>
+                        <text x="600" y="523" text-anchor="middle" fill="white" font-size="12">Key Ratcheting | PKCS#7 Padding</text>
+                        
+                        <!-- Connections -->
+                        <line x1="150" y1="210" x2="500" y2="250" stroke="#34495e" stroke-width="2" stroke-dasharray="5,5"/>
+                        <line x1="1050" y1="210" x2="700" y2="250" stroke="#34495e" stroke-width="2" stroke-dasharray="5,5"/>
+                        <line x1="600" y1="370" x2="600" y2="420" stroke="#34495e" stroke-width="2" stroke-dasharray="5,5"/>
+                    </svg>
+                    
+                    <div class="description">
+                        <strong>Architecture Overview:</strong> The system consists of a client and server communicating over a secure channel. 
+                        The Protocol FSM manages state, message building, and verification. All cryptographic operations are handled by 
+                        the Crypto Utilities module, providing AES encryption, HMAC authentication, and key ratcheting.
+                    </div>
+                </div>
+                
+                <div class="diagram-container">
+                    <h3 class="diagram-title">MITM Attack Scenario</h3>
+                    <svg viewBox="0 0 1200 400" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Client -->
+                        <rect x="50" y="150" width="180" height="100" fill="#3498db" stroke="#2980b9" stroke-width="3" rx="10"/>
+                        <text x="140" y="195" text-anchor="middle" fill="white" font-size="18" font-weight="bold">Client</text>
+                        <text x="140" y="220" text-anchor="middle" fill="white" font-size="12">Legitimate User</text>
+                        
+                        <!-- MITM Proxy -->
+                        <rect x="470" y="100" width="260" height="200" fill="#e74c3c" stroke="#c0392b" stroke-width="3" rx="10"/>
+                        <text x="600" y="140" text-anchor="middle" fill="white" font-size="20" font-weight="bold">MITM Proxy</text>
+                        <text x="600" y="165" text-anchor="middle" fill="white" font-size="14">attacks.py</text>
+                        <text x="600" y="195" text-anchor="middle" fill="white" font-size="12">Attack Operations:</text>
+                        <text x="600" y="215" text-anchor="middle" fill="white" font-size="11">• Replay Messages</text>
+                        <text x="600" y="233" text-anchor="middle" fill="white" font-size="11">• Modify Ciphertext/MAC</text>
+                        <text x="600" y="251" text-anchor="middle" fill="white" font-size="11">• Drop Packets</text>
+                        <text x="600" y="269" text-anchor="middle" fill="white" font-size="11">• Reorder Messages</text>
+                        <text x="600" y="287" text-anchor="middle" fill="white" font-size="11">• Reflect to Sender</text>
+                        
+                        <!-- Server -->
+                        <rect x="970" y="150" width="180" height="100" fill="#27ae60" stroke="#229954" stroke-width="3" rx="10"/>
+                        <text x="1060" y="195" text-anchor="middle" fill="white" font-size="18" font-weight="bold">Server</text>
+                        <text x="1060" y="220" text-anchor="middle" fill="white" font-size="12">Legitimate Server</text>
+                        
+                        <!-- Arrows -->
+                        <defs>
+                            <marker id="arrowRed" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+                                <path d="M0,0 L0,6 L9,3 z" fill="#e74c3c" />
+                            </marker>
+                        </defs>
+                        
+                        <line x1="240" y1="180" x2="460" y2="180" stroke="#e74c3c" stroke-width="3" marker-end="url(#arrowRed)"/>
+                        <line x1="460" y1="220" x2="240" y2="220" stroke="#e74c3c" stroke-width="3" marker-end="url(#arrowRed)"/>
+                        
+                        <line x1="740" y1="180" x2="960" y2="180" stroke="#e74c3c" stroke-width="3" marker-end="url(#arrowRed)"/>
+                        <line x1="960" y1="220" x2="740" y2="220" stroke="#e74c3c" stroke-width="3" marker-end="url(#arrowRed)"/>
+                        
+                        <text x="350" y="170" text-anchor="middle" fill="#e74c3c" font-size="12">Intercept</text>
+                        <text x="850" y="170" text-anchor="middle" fill="#e74c3c" font-size="12">Forward</text>
+                    </svg>
+                    
+                    <div class="attack-flow">
+                        <strong>MITM Attack Model:</strong> The attacker intercepts all communication between client and server. 
+                        They can read, modify, drop, replay, reorder, or reflect any message. However, the protocol's cryptographic 
+                        protections ensure all these attacks are detected and result in session termination.
+                    </div>
+                </div>
+                
+                <div class="diagram-container">
+                    <h3 class="diagram-title">Multi-Client Server Architecture</h3>
+                    <svg viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Server Listening Box -->
+                        <rect x="300" y="30" width="600" height="80" fill="#2c3e50" stroke="#1a252f" stroke-width="3" rx="10"/>
+                        <text x="600" y="60" text-anchor="middle" fill="white" font-size="18" font-weight="bold">Server Listening</text>
+                        <text x="600" y="85" text-anchor="middle" fill="white" font-size="14">0.0.0.0:5000 (TCP)</text>
+                        <text x="600" y="105" text-anchor="middle" fill="white" font-size="12">server.py</text>
+                        
+                        <!-- Connection lines from server to clients -->
+                        <line x1="400" y1="110" x2="250" y2="180" stroke="#34495e" stroke-width="3"/>
+                        <line x1="600" y1="110" x2="600" y2="180" stroke="#34495e" stroke-width="3"/>
+                        <line x1="800" y1="110" x2="950" y2="180" stroke="#34495e" stroke-width="3"/>
+                        
+                        <!-- Client 1 Session -->
+                        <rect x="50" y="180" width="400" height="280" fill="#3498db" fill-opacity="0.1" stroke="#3498db" stroke-width="3" rx="10"/>
+                        <rect x="100" y="200" width="300" height="60" fill="#3498db" stroke="#2980b9" stroke-width="2" rx="5"/>
+                        <text x="250" y="225" text-anchor="middle" fill="white" font-size="16" font-weight="bold">Client 1 Session</text>
+                        <text x="250" y="245" text-anchor="middle" fill="white" font-size="12">FSM + State</text>
+                        
+                        <!-- Client 1 Details -->
+                        <rect x="100" y="280" width="300" height="160" fill="#ecf0f1" stroke="#bdc3c7" stroke-width="2" rx="5"/>
+                        <text x="250" y="305" text-anchor="middle" fill="#2c3e50" font-size="13" font-weight="bold">Session State:</text>
+                        <text x="120" y="330" fill="#34495e" font-size="11">• Own Encryption Keys</text>
+                        <text x="120" y="350" fill="#34495e" font-size="11">• Own MAC Keys</text>
+                        <text x="120" y="370" fill="#34495e" font-size="11">• C2S Round Counter</text>
+                        <text x="120" y="390" fill="#34495e" font-size="11">• S2C Round Counter</text>
+                        <text x="120" y="410" fill="#34495e" font-size="11">• Current Phase (INIT/ACTIVE/TERMINATED)</text>
+                        <text x="120" y="430" fill="#34495e" font-size="11">• Nonce Storage</text>
+                        
+                        <!-- Client 2 Session -->
+                        <rect x="400" y="180" width="400" height="280" fill="#e74c3c" fill-opacity="0.1" stroke="#e74c3c" stroke-width="3" rx="10"/>
+                        <rect x="450" y="200" width="300" height="60" fill="#e74c3c" stroke="#c0392b" stroke-width="2" rx="5"/>
+                        <text x="600" y="225" text-anchor="middle" fill="white" font-size="16" font-weight="bold">Client 2 Session</text>
+                        <text x="600" y="245" text-anchor="middle" fill="white" font-size="12">FSM + State</text>
+                        
+                        <!-- Client 2 Details -->
+                        <rect x="450" y="280" width="300" height="160" fill="#ecf0f1" stroke="#bdc3c7" stroke-width="2" rx="5"/>
+                        <text x="600" y="305" text-anchor="middle" fill="#2c3e50" font-size="13" font-weight="bold">Session State:</text>
+                        <text x="470" y="330" fill="#34495e" font-size="11">• Own Encryption Keys</text>
+                        <text x="470" y="350" fill="#34495e" font-size="11">• Own MAC Keys</text>
+                        <text x="470" y="370" fill="#34495e" font-size="11">• C2S Round Counter</text>
+                        <text x="470" y="390" fill="#34495e" font-size="11">• S2C Round Counter</text>
+                        <text x="470" y="410" fill="#34495e" font-size="11">• Current Phase (INIT/ACTIVE/TERMINATED)</text>
+                        <text x="470" y="430" fill="#34495e" font-size="11">• Nonce Storage</text>
+                        
+                        <!-- Client 3 Session -->
+                        <rect x="750" y="180" width="400" height="280" fill="#27ae60" fill-opacity="0.1" stroke="#27ae60" stroke-width="3" rx="10"/>
+                        <rect x="800" y="200" width="300" height="60" fill="#27ae60" stroke="#229954" stroke-width="2" rx="5"/>
+                        <text x="950" y="225" text-anchor="middle" fill="white" font-size="16" font-weight="bold">Client 3 Session</text>
+                        <text x="950" y="245" text-anchor="middle" fill="white" font-size="12">FSM + State</text>
+                        
+                        <!-- Client 3 Details -->
+                        <rect x="800" y="280" width="300" height="160" fill="#ecf0f1" stroke="#bdc3c7" stroke-width="2" rx="5"/>
+                        <text x="950" y="305" text-anchor="middle" fill="#2c3e50" font-size="13" font-weight="bold">Session State:</text>
+                        <text x="820" y="330" fill="#34495e" font-size="11">• Own Encryption Keys</text>
+                        <text x="820" y="350" fill="#34495e" font-size="11">• Own MAC Keys</text>
+                        <text x="820" y="370" fill="#34495e" font-size="11">• C2S Round Counter</text>
+                        <text x="820" y="390" fill="#34495e" font-size="11">• S2C Round Counter</text>
+                        <text x="820" y="410" fill="#34495e" font-size="11">• Current Phase (INIT/ACTIVE/TERMINATED)</text>
+                        <text x="820" y="430" fill="#34495e" font-size="11">• Nonce Storage</text>
+                        
+                        <!-- Connection lines to aggregation -->
+                        <line x1="250" y1="460" x2="400" y2="520" stroke="#9b59b6" stroke-width="2" stroke-dasharray="5,5"/>
+                        <line x1="600" y1="460" x2="600" y2="520" stroke="#9b59b6" stroke-width="2" stroke-dasharray="5,5"/>
+                        <line x1="950" y1="460" x2="800" y2="520" stroke="#9b59b6" stroke-width="2" stroke-dasharray="5,5"/>
+                        
+                        <!-- Aggregation Logic -->
+                        <rect x="350" y="520" width="500" height="200" fill="#9b59b6" fill-opacity="0.15" stroke="#9b59b6" stroke-width="3" rx="10"/>
+                        <rect x="400" y="540" width="400" height="60" fill="#9b59b6" stroke="#8e44ad" stroke-width="2" rx="5"/>
+                        <text x="600" y="565" text-anchor="middle" fill="white" font-size="16" font-weight="bold">Aggregation Logic</text>
+                        <text x="600" y="585" text-anchor="middle" fill="white" font-size="12">Per-Round Value Summation</text>
+                        
+                        <!-- Aggregation Details -->
+                        <rect x="400" y="620" width="400" height="80" fill="#ecf0f1" stroke="#bdc3c7" stroke-width="2" rx="5"/>
+                        <text x="600" y="645" text-anchor="middle" fill="#2c3e50" font-size="13" font-weight="bold">Aggregation Process:</text>
+                        <text x="420" y="665" fill="#34495e" font-size="11">• Collects values from all active clients per round</text>
+                        <text x="420" y="685" fill="#34495e" font-size="11">• Computes: Total = Client1_value + Client2_value + Client3_value</text>
+                        
+                        <!-- Separation note -->
+                        <rect x="50" y="740" width="1100" height="40" fill="#f39c12" fill-opacity="0.2" stroke="#f39c12" stroke-width="2" rx="5"/>
+                        <text x="600" y="765" text-anchor="middle" fill="#d68910" font-size="14" font-weight="bold">SEPARATE STREAMS: Each client has independent keys, rounds, and state - complete isolation</text>
+                    </svg>
+                    
+                    <div class="description">
+                        <strong>Multi-Client Architecture:</strong> The server listens on TCP port 5000 and maintains completely separate 
+                        session states for each connected client. Each client session has its own FSM (Finite State Machine), independent 
+                        cryptographic keys, separate round counters for both directions (C2S and S2C), phase tracking, and nonce storage. 
+                        This ensures that a security breach in one client session cannot affect other clients. The aggregation logic collects 
+                        and sums values from all active clients per round, returning the total to each client.
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Protocol FSM -->
+            <div id="fsm" class="section">
+                <h2 class="section-title">Protocol Finite State Machine</h2>
+                <div class="diagram-container">
+                    <h3 class="diagram-title">State Transitions</h3>
+                    <svg viewBox="0 0 1200 700" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+                                <path d="M0,0 L0,6 L9,3 z" fill="#2c3e50" />
+                            </marker>
+                            <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+                                <path d="M0,0 L0,6 L9,3 z" fill="#27ae60" />
+                            </marker>
+                            <marker id="arrowRed2" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+                                <path d="M0,0 L0,6 L9,3 z" fill="#e74c3c" />
+                            </marker>
+                        </defs>
+                        
+                        <!-- INIT State -->
+                        <circle cx="600" cy="100" r="60" fill="#95a5a6" stroke="#7f8c8d" stroke-width="3"/>
+                        <text x="600" y="105" text-anchor="middle" fill="white" font-size="20" font-weight="bold">INIT</text>
+                        
+                        <!-- CLIENT_HELLO Transition -->
+                        <path d="M 600 160 L 600 280" stroke="#27ae60" stroke-width="3" fill="none" marker-end="url(#arrowGreen)"/>
+                        <rect x="480" y="195" width="240" height="50" fill="#d5f4e6" stroke="#27ae60" stroke-width="2" rx="5"/>
+                        <text x="600" y="215" text-anchor="middle" fill="#27ae60" font-size="14" font-weight="bold">CLIENT_HELLO</text>
+                        <text x="600" y="233" text-anchor="middle" fill="#27ae60" font-size="12">(C→S, Round 0)</text>
+                        
+                        <!-- ACTIVE State -->
+                        <circle cx="600" cy="350" r="80" fill="#3498db" stroke="#2980b9" stroke-width="4"/>
+                        <circle cx="600" cy="350" r="72" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="600" y="355" text-anchor="middle" fill="white" font-size="22" font-weight="bold">ACTIVE</text>
+                        
+                        <!-- Loop back for CLIENT_DATA and SERVER_AGGR -->
+                        <path d="M 520 320 Q 380 350 520 380" stroke="#3498db" stroke-width="3" fill="none" marker-end="url(#arrow)"/>
+                        <text x="380" y="340" text-anchor="middle" fill="#3498db" font-size="13" font-weight="bold">CLIENT_DATA</text>
+                        <text x="380" y="358" text-anchor="middle" fill="#3498db" font-size="11">(C→S, R+1)</text>
+                        
+                        <path d="M 680 320 Q 820 350 680 380" stroke="#3498db" stroke-width="3" fill="none" marker-end="url(#arrow)"/>
+                        <text x="820" y="340" text-anchor="middle" fill="#3498db" font-size="13" font-weight="bold">SERVER_AGGR</text>
+                        <text x="820" y="358" text-anchor="middle" fill="#3498db" font-size="11">(S→C, R+1)</text>
+                        
+                        <!-- TERMINATE Transition -->
+                        <path d="M 600 430 L 600 540" stroke="#e74c3c" stroke-width="3" fill="none" marker-end="url(#arrowRed2)"/>
+                        <rect x="480" y="465" width="240" height="35" fill="#fadbd8" stroke="#e74c3c" stroke-width="2" rx="5"/>
+                        <text x="600" y="488" text-anchor="middle" fill="#e74c3c" font-size="14" font-weight="bold">TERMINATE</text>
+                        
+                        <!-- TERMINATED State -->
+                        <circle cx="600" cy="600" r="60" fill="#95a5a6" stroke="#7f8c8d" stroke-width="3"/>
+                        <text x="600" y="595" text-anchor="middle" fill="white" font-size="16" font-weight="bold">TERMINATED</text>
+                        <text x="600" y="615" text-anchor="middle" fill="white" font-size="11">(Final State)</text>
+                        
+                        <!-- Error transitions -->
+                        <text x="100" y="350" text-anchor="start" fill="#e74c3c" font-size="13">Any verification failure:</text>
+                        <text x="100" y="370" text-anchor="start" fill="#e74c3c" font-size="11">HMAC mismatch</text>
+                        <text x="100" y="385" text-anchor="start" fill="#e74c3c" font-size="11">Round number error</text>
+                        <text x="100" y="400" text-anchor="start" fill="#e74c3c" font-size="11">Direction mismatch</text>
+                        <text x="100" y="415" text-anchor="start" fill="#e74c3c" font-size="11">Invalid opcode</text>
+                        <text x="100" y="430" text-anchor="start" fill="#e74c3c" font-size="11">Immediate TERMINATE</text>
+                    </svg>
+                    
+                    <div class="legend">
+                        <div class="legend-item">
+                            <span class="legend-color" style="background: #95a5a6;"></span>
+                            <span>Initial/Final States</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color" style="background: #3498db;"></span>
+                            <span>Active Communication State</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color" style="background: #27ae60;"></span>
+                            <span>Handshake Transition</span>
+                        </div>
+                        <div class="legend-item">
+                            <span class="legend-color" style="background: #e74c3c;"></span>
+                            <span>Termination/Error</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Message Format Structure -->
+            <div id="message-format" class="section">
+                <h2 class="section-title">Message Format Structure</h2>
+                <div class="diagram-container">
+                    <h3 class="diagram-title">Complete Message Format (Wire Level)</h3>
+                    <svg viewBox="0 0 1200 600" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Title -->
+                        <text x="600" y="30" text-anchor="middle" fill="#2c3e50" font-size="22" font-weight="bold">Protocol Message Format</text>
+                        <text x="600" y="55" text-anchor="middle" fill="#7f8c8d" font-size="14">Total Size: 23 bytes (header) + Variable (ciphertext) + 32 bytes (HMAC)</text>
+                        
+                        <!-- Main message structure -->
+                        <rect x="100" y="100" width="1000" height="120" fill="none" stroke="#2c3e50" stroke-width="3" rx="5"/>
+                        
+                        <!-- Header section -->
+                        <rect x="100" y="100" width="350" height="120" fill="#3498db" fill-opacity="0.2" stroke="#3498db" stroke-width="2"/>
+                        <text x="275" y="145" text-anchor="middle" fill="#2c3e50" font-size="18" font-weight="bold">HEADER</text>
+                        <text x="275" y="170" text-anchor="middle" fill="#2c3e50" font-size="14">(23 bytes)</text>
+                        <text x="275" y="195" text-anchor="middle" fill="#7f8c8d" font-size="12">Opcode | Client ID | Round | Direction | IV</text>
+                        
+                        <!-- Ciphertext section -->
+                        <rect x="450" y="100" width="350" height="120" fill="#e74c3c" fill-opacity="0.2" stroke="#e74c3c" stroke-width="2"/>
+                        <text x="625" y="145" text-anchor="middle" fill="#2c3e50" font-size="18" font-weight="bold">CIPHERTEXT</text>
+                        <text x="625" y="170" text-anchor="middle" fill="#2c3e50" font-size="14">(Variable)</text>
+                        <text x="625" y="195" text-anchor="middle" fill="#7f8c8d" font-size="12">AES-128-CBC Encrypted Payload</text>
+                        
+                        <!-- HMAC section -->
+                        <rect x="800" y="100" width="300" height="120" fill="#27ae60" fill-opacity="0.2" stroke="#27ae60" stroke-width="2"/>
+                        <text x="950" y="145" text-anchor="middle" fill="#2c3e50" font-size="18" font-weight="bold">HMAC</text>
+                        <text x="950" y="170" text-anchor="middle" fill="#2c3e50" font-size="14">(32 bytes)</text>
+                        <text x="950" y="195" text-anchor="middle" fill="#7f8c8d" font-size="12">HMAC-SHA256</text>
+                        
+                        <!-- Header breakdown -->
+                        <text x="600" y="270" text-anchor="middle" fill="#2c3e50" font-size="18" font-weight="bold">Header Field Breakdown (23 bytes)</text>
+                        
+                        <!-- Opcode -->
+                        <rect x="100" y="300" width="180" height="90" fill="#9b59b6" stroke="#8e44ad" stroke-width="2" rx="5"/>
+                        <text x="190" y="330" text-anchor="middle" fill="white" font-size="14" font-weight="bold">Opcode</text>
+                        <text x="190" y="350" text-anchor="middle" fill="white" font-size="12">1 Byte</text>
+                        <text x="190" y="370" text-anchor="middle" fill="white" font-size="11">Message Type</text>
+                        
+                        <!-- Client ID -->
+                        <rect x="300" y="300" width="180" height="90" fill="#f39c12" stroke="#e67e22" stroke-width="2" rx="5"/>
+                        <text x="390" y="330" text-anchor="middle" fill="white" font-size="14" font-weight="bold">Client ID</text>
+                        <text x="390" y="350" text-anchor="middle" fill="white" font-size="12">1 Byte</text>
+                        <text x="390" y="370" text-anchor="middle" fill="white" font-size="11">1-3 (Client)</text>
+                        
+                        <!-- Round Number -->
+                        <rect x="500" y="300" width="180" height="90" fill="#e74c3c" stroke="#c0392b" stroke-width="2" rx="5"/>
+                        <text x="590" y="330" text-anchor="middle" fill="white" font-size="14" font-weight="bold">Round</text>
+                        <text x="590" y="350" text-anchor="middle" fill="white" font-size="12">4 Bytes</text>
+                        <text x="590" y="370" text-anchor="middle" fill="white" font-size="11">Big-Endian uint32</text>
+                        
+                        <!-- Direction -->
+                        <rect x="700" y="300" width="180" height="90" fill="#16a085" stroke="#138d75" stroke-width="2" rx="5"/>
+                        <text x="790" y="330" text-anchor="middle" fill="white" font-size="14" font-weight="bold">Direction</text>
+                        <text x="790" y="350" text-anchor="middle" fill="white" font-size="12">1 Byte</text>
+                        <text x="790" y="370" text-anchor="middle" fill="white" font-size="11">1=C→S, 2=S→C</text>
+                        
+                        <!-- IV -->
+                        <rect x="900" y="300" width="200" height="90" fill="#2980b9" stroke="#21618c" stroke-width="2" rx="5"/>
+                        <text x="1000" y="330" text-anchor="middle" fill="white" font-size="14" font-weight="bold">IV</text>
+                        <text x="1000" y="350" text-anchor="middle" fill="white" font-size="12">16 Bytes</text>
+                        <text x="1000" y="370" text-anchor="middle" fill="white" font-size="11">Random AES IV</text>
+                        
+                        <!-- Message opcodes -->
+                        <text x="600" y="440" text-anchor="middle" fill="#2c3e50" font-size="16" font-weight="bold">Message Opcodes</text>
+                        
+                        <rect x="50" y="460" width="250" height="100" fill="#ecf0f1" stroke="#95a5a6" stroke-width="1" rx="5"/>
+                        <text x="175" y="485" text-anchor="middle" font-size="12" font-weight="bold">INIT Phase</text>
+                        <text x="175" y="505" text-anchor="middle" font-size="11">10: CLIENT_HELLO</text>
+                        <text x="175" y="525" text-anchor="middle" font-size="11">20: SERVER_CHALLENGE</text>
+                        
+                        <rect x="320" y="460" width="250" height="100" fill="#ecf0f1" stroke="#95a5a6" stroke-width="1" rx="5"/>
+                        <text x="445" y="485" text-anchor="middle" font-size="12" font-weight="bold">ACTIVE Phase</text>
+                        <text x="445" y="505" text-anchor="middle" font-size="11">30: CLIENT_DATA</text>
+                        <text x="445" y="525" text-anchor="middle" font-size="11">40: SERVER_AGGR_RESPONSE</text>
+                        
+                        <rect x="590" y="460" width="250" height="100" fill="#ecf0f1" stroke="#95a5a6" stroke-width="1" rx="5"/>
+                        <text x="715" y="485" text-anchor="middle" font-size="12" font-weight="bold">ERROR Phase</text>
+                        <text x="715" y="505" text-anchor="middle" font-size="11">50: KEY_DESYNC_ERROR</text>
+                        <text x="715" y="525" text-anchor="middle" font-size="11">60: TERMINATE</text>
+                        
+                        <rect x="860" y="460" width="290" height="100" fill="#d5f4e6" stroke="#27ae60" stroke-width="2" rx="5"/>
+                        <text x="1005" y="485" text-anchor="middle" font-size="12" font-weight="bold">Direction Values</text>
+                        <text x="1005" y="505" text-anchor="middle" font-size="11">1: CLIENT_TO_SERVER</text>
+                        <text x="1005" y="525" text-anchor="middle" font-size="11">2: SERVER_TO_CLIENT</text>
+                    </svg>
+                    
+                    <div class="description">
+                        <strong>Message Structure:</strong> Each message consists of three parts: a 23-byte header containing metadata, 
+                        variable-length AES-encrypted ciphertext, and a 32-byte HMAC for authentication. The header includes the message 
+                        type (opcode), client identifier, round number for replay protection, communication direction, and a random IV for encryption.
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Complete Protocol Flow -->
+            <div id="protocol-flow" class="section">
+                <h2 class="section-title">Complete Protocol Flow</h2>
+                <div class="diagram-container">
+                    <h3 class="diagram-title">Round 0: Handshake Phase</h3>
+                    <svg viewBox="0 0 1200 700" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Timeline -->
+                        <line x1="200" y1="50" x2="200" y2="650" stroke="#34495e" stroke-width="3"/>
+                        <line x1="1000" y1="50" x2="1000" y2="650" stroke="#34495e" stroke-width="3"/>
+                        
+                        <!-- Headers -->
+                        <rect x="100" y="10" width="200" height="40" fill="#3498db" stroke="#2980b9" stroke-width="2" rx="5"/>
+                        <text x="200" y="35" text-anchor="middle" fill="white" font-size="18" font-weight="bold">CLIENT</text>
+                        
+                        <rect x="900" y="10" width="200" height="40" fill="#e74c3c" stroke="#c0392b" stroke-width="2" rx="5"/>
+                        <text x="1000" y="35" text-anchor="middle" fill="white" font-size="18" font-weight="bold">SERVER</text>
+                        
+                        <rect x="500" y="10" width="200" height="40" fill="#95a5a6" stroke="#7f8c8d" stroke-width="2" rx="5"/>
+                        <text x="600" y="35" text-anchor="middle" fill="white" font-size="16" font-weight="bold">NETWORK</text>
+                        
+                        <!-- Message 1: CLIENT_HELLO -->
+                        <defs>
+                            <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                                <path d="M0,0 L0,6 L9,3 z" fill="#27ae60" />
+                            </marker>
+                            <marker id="arrowPurple" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                                <path d="M0,0 L0,6 L9,3 z" fill="#9b59b6" />
+                            </marker>
+                        </defs>
+                        
+                        <line x1="210" y1="100" x2="990" y2="100" stroke="#27ae60" stroke-width="3" marker-end="url(#arrowGreen)"/>
+                        <rect x="480" y="75" width="240" height="50" fill="#d5f4e6" stroke="#27ae60" stroke-width="2" rx="5"/>
+                        <text x="600" y="95" text-anchor="middle" fill="#27ae60" font-size="14" font-weight="bold">CLIENT_HELLO</text>
+                        <text x="600" y="115" text-anchor="middle" fill="#27ae60" font-size="11">[round=0, nonce=16B_random]</text>
+                        
+                        <!-- Server processing -->
+                        <rect x="820" y="135" width="360" height="120" fill="#fff3cd" stroke="#ffc107" stroke-width="2" rx="5"/>
+                        <text x="1000" y="160" text-anchor="middle" font-size="13" font-weight="bold">Server Processing:</text>
+                        <text x="1000" y="180" text-anchor="middle" font-size="11">✓ Validate opcode</text>
+                        <text x="1000" y="200" text-anchor="middle" font-size="11">✓ Verify direction</text>
+                        <text x="1000" y="220" text-anchor="middle" font-size="11">✓ Extract nonce</text>
+                        <text x="1000" y="240" text-anchor="middle" font-size="11">✓ Ratchet S2C keys | Phase→ACTIVE</text>
+                        
+                        <!-- Message 2: SERVER_CHALLENGE -->
+                        <line x1="990" y1="290" x2="210" y2="290" stroke="#9b59b6" stroke-width="3" marker-end="url(#arrowPurple)"/>
+                        <rect x="430" y="265" width="340" height="50" fill="#e8daef" stroke="#9b59b6" stroke-width="2" rx="5"/>
+                        <text x="600" y="285" text-anchor="middle" fill="#9b59b6" font-size="14" font-weight="bold">SERVER_CHALLENGE</text>
+                        <text x="600" y="305" text-anchor="middle" fill="#9b59b6" font-size="11">[round=0, challenge, status]</text>
+                        
+                        <!-- Client processing -->
+                        <rect x="20" y="325" width="360" height="120" fill="#fff3cd" stroke="#ffc107" stroke-width="2" rx="5"/>
+                        <text x="200" y="350" text-anchor="middle" font-size="13" font-weight="bold">Client Processing:</text>
+                        <text x="200" y="370" text-anchor="middle" font-size="11">✓ Validate opcode</text>
+                        <text x="200" y="390" text-anchor="middle" font-size="11">✓ Verify HMAC</text>
+                        <text x="200" y="410" text-anchor="middle" font-size="11">✓ Decrypt challenge</text>
+                        <text x="200" y="430" text-anchor="middle" font-size="11">✓ Ratchet C2S keys | Phase→ACTIVE</text>
+                        
+                        <!-- State indicator -->
+                        <rect x="400" y="480" width="400" height="60" fill="#d5f4e6" stroke="#27ae60" stroke-width="3" rx="5"/>
+                        <text x="600" y="510" text-anchor="middle" fill="#27ae60" font-size="16" font-weight="bold">HANDSHAKE COMPLETE</text>
+                        <text x="600" y="530" text-anchor="middle" fill="#27ae60" font-size="13">Both parties now in ACTIVE phase</text>
+                    </svg>
+                    
+                    <div class="diagram-container">
+                        <h3 class="diagram-title">Round 1+: Data Exchange Phase (Repeats for N rounds)</h3>
+                        <svg viewBox="0 0 1200 750" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Timeline -->
+                            <line x1="200" y1="50" x2="200" y2="700" stroke="#34495e" stroke-width="3"/>
+                            <line x1="1000" y1="50" x2="1000" y2="700" stroke="#34495e" stroke-width="3"/>
+                            
+                            <!-- Headers -->
+                            <rect x="100" y="10" width="200" height="40" fill="#3498db" stroke="#2980b9" stroke-width="2" rx="5"/>
+                            <text x="200" y="35" text-anchor="middle" fill="white" font-size="18" font-weight="bold">CLIENT</text>
+                            
+                            <rect x="900" y="10" width="200" height="40" fill="#e74c3c" stroke="#c0392b" stroke-width="2" rx="5"/>
+                            <text x="1000" y="35" text-anchor="middle" fill="white" font-size="18" font-weight="bold">SERVER</text>
+                            
+                            <rect x="500" y="10" width="200" height="40" fill="#95a5a6" stroke="#7f8c8d" stroke-width="2" rx="5"/>
+                            <text x="600" y="35" text-anchor="middle" fill="white" font-size="16" font-weight="bold">NETWORK</text>
+                            
+                            <!-- Message 3: CLIENT_DATA -->
+                            <line x1="210" y1="100" x2="990" y2="100" stroke="#27ae60" stroke-width="3" marker-end="url(#arrowGreen)"/>
+                            <rect x="450" y="75" width="300" height="50" fill="#d5f4e6" stroke="#27ae60" stroke-width="2" rx="5"/>
+                            <text x="600" y="95" text-anchor="middle" fill="#27ae60" font-size="14" font-weight="bold">CLIENT_DATA</text>
+                            <text x="600" y="115" text-anchor="middle" fill="#27ae60" font-size="11">[round=1, encrypted_value=42]</text>
+                            
+                            <!-- Server processing -->
+                            <rect x="820" y="135" width="360" height="150" fill="#fff3cd" stroke="#ffc107" stroke-width="2" rx="5"/>
+                            <text x="1000" y="160" text-anchor="middle" font-size="13" font-weight="bold">Server Processing:</text>
+                            <text x="1000" y="180" text-anchor="middle" font-size="11">✓ Verify round=1</text>
+                            <text x="1000" y="200" text-anchor="middle" font-size="11">✓ HMAC verification</text>
+                            <text x="1000" y="220" text-anchor="middle" font-size="11">✓ AES-CBC decrypt</text>
+                            <text x="1000" y="240" text-anchor="middle" font-size="11">✓ Aggregate += 42</text>
+                            <text x="1000" y="260" text-anchor="middle" font-size="11">✓ Ratchet C2S keys</text>
+                            <text x="1000" y="280" text-anchor="middle" font-size="11" font-weight="bold">Round: 1→2</text>
+                            
+                            <!-- Message 4: SERVER_AGGR_RESPONSE -->
+                            <line x1="990" y1="330" x2="210" y2="330" stroke="#9b59b6" stroke-width="3" marker-end="url(#arrowPurple)"/>
+                            <rect x="400" y="305" width="400" height="50" fill="#e8daef" stroke="#9b59b6" stroke-width="2" rx="5"/>
+                            <text x="600" y="325" text-anchor="middle" fill="#9b59b6" font-size="14" font-weight="bold">SERVER_AGGR_RESPONSE</text>
+                            <text x="600" y="345" text-anchor="middle" fill="#9b59b6" font-size="11">[round=1, encrypted_total=42]</text>
+                            
+                            <!-- Client processing -->
+                            <rect x="20" y="365" width="360" height="150" fill="#fff3cd" stroke="#ffc107" stroke-width="2" rx="5"/>
+                            <text x="200" y="390" text-anchor="middle" font-size="13" font-weight="bold">Client Processing:</text>
+                            <text x="200" y="410" text-anchor="middle" font-size="11">✓ Verify round=1</text>
+                            <text x="200" y="430" text-anchor="middle" font-size="11">✓ HMAC verification</text>
+                            <text x="200" y="450" text-anchor="middle" font-size="11">✓ Decrypt total</text>
+                            <text x="200" y="470" text-anchor="middle" font-size="11">✓ Ratchet S2C keys</text>
+                            <text x="200" y="490" text-anchor="middle" font-size="11" font-weight="bold">Round: 1→2</text>
+                            
+                            <!-- Synchronized state -->
+                            <rect x="100" y="550" width="400" height="80" fill="#e8f8f5" stroke="#1abc9c" stroke-width="2" rx="5"/>
+                            <text x="300" y="575" text-anchor="middle" fill="#16a085" font-size="14" font-weight="bold">CLIENT STATE</text>
+                            <text x="300" y="595" text-anchor="middle" fill="#16a085" font-size="12">C2S_Round = 2</text>
+                            <text x="300" y="615" text-anchor="middle" fill="#16a085" font-size="12">S2C_Round = 2</text>
+                            
+                            <rect x="700" y="550" width="400" height="80" fill="#e8f8f5" stroke="#1abc9c" stroke-width="2" rx="5"/>
+                            <text x="900" y="575" text-anchor="middle" fill="#16a085" font-size="14" font-weight="bold">SERVER STATE</text>
+                            <text x="900" y="595" text-anchor="middle" fill="#16a085" font-size="12">C2S_Round = 2</text>
+                            <text x="900" y="615" text-anchor="middle" fill="#16a085" font-size="12">S2C_Round = 2</text>
+                            
+                            <text x="600" y="670" text-anchor="middle" fill="#27ae60" font-size="18" font-weight="bold">Keys and Rounds Synchronized ✓</text>
+                        </svg>
+                    </div>
+                    
+                    <div class="defense">
+                        <strong>Protocol Flow Summary:</strong><br>
+                        <strong>Round 0 (Handshake):</strong> Client sends CLIENT_HELLO with nonce, server responds with SERVER_CHALLENGE. 
+                        Both parties transition to ACTIVE phase after validating and ratcheting keys.<br><br>
+                        <strong>Round 1+ (Data Exchange):</strong> Client sends encrypted data with incrementing round numbers. Server verifies 
+                        round number, HMAC, decrypts, aggregates values, and responds with encrypted total. Both parties independently ratchet 
+                        keys after each successful message, maintaining perfect synchronization through deterministic key evolution.
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Message Flow -->
+            <div id="message-flow" class="section">
+                <h2 class="section-title">Message Flow Sequence</h2>
+                <div class="diagram-container">
+                    <h3 class="diagram-title">Normal Communication Flow</h3>
+                    <svg viewBox="0 0 1000 900" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Timeline -->
+                        <line x1="250" y1="50" x2="250" y2="850" stroke="#34495e" stroke-width="2"/>
+                        <line x1="750" y1="50" x2="750" y2="850" stroke="#34495e" stroke-width="2"/>
+                        
+                        <!-- Headers -->
+                        <text x="250" y="35" text-anchor="middle" fill="#3498db" font-size="18" font-weight="bold">Client (Round 0)</text>
+                        <text x="750" y="35" text-anchor="middle" fill="#e74c3c" font-size="18" font-weight="bold">Server (Round 0)</text>
+                        
+                        <!-- Message 1: CLIENT_HELLO -->
+                        <line x1="250" y1="100" x2="750" y2="150" stroke="#27ae60" stroke-width="3" marker-end="url(#arrowGreen)"/>
+                        <rect x="420" y="105" width="160" height="40" fill="#d5f4e6" stroke="#27ae60" stroke-width="2" rx="5"/>
+                        <text x="500" y="123" text-anchor="middle" fill="#27ae60" font-size="13" font-weight="bold">CLIENT_HELLO</text>
+                        <text x="500" y="138" text-anchor="middle" fill="#27ae60" font-size="11">(nonce_0, R=0)</text>
+                        
+                        <!-- Server processing -->
+                        <rect x="760" y="160" width="180" height="80" fill="#fff3cd" stroke="#ffc107" stroke-width="2" rx="5"/>
+                        <text x="850" y="180" text-anchor="middle" font-size="11">Verify HMAC_C2S_0</text>
+                        <text x="850" y="198" text-anchor="middle" font-size="11">Decrypt & validate</text>
+                        <text x="850" y="216" text-anchor="middle" font-size="11">Ratchet C2S keys</text>
+                        <text x="850" y="234" text-anchor="middle" font-size="11">C2S Round: 0-&gt;1</text>
+                        
+                        <!-- Message 2: SERVER_CHALLENGE -->
+                        <line x1="750" y1="270" x2="250" y2="320" stroke="#9b59b6" stroke-width="3" marker-end="url(#arrow)"/>
+                        <rect x="380" y="275" width="240" height="40" fill="#e8daef" stroke="#9b59b6" stroke-width="2" rx="5"/>
+                        <text x="500" y="293" text-anchor="middle" fill="#9b59b6" font-size="13" font-weight="bold">SERVER_CHALLENGE</text>
+                        <text x="500" y="308" text-anchor="middle" fill="#9b59b6" font-size="11">(challenge_0, status, R=0)</text>
+                        
+                        <!-- Client processing -->
+                        <rect x="60" y="330" width="180" height="80" fill="#fff3cd" stroke="#ffc107" stroke-width="2" rx="5"/>
+                        <text x="150" y="350" text-anchor="middle" font-size="11">Verify HMAC_S2C_0</text>
+                        <text x="150" y="368" text-anchor="middle" font-size="11">Decrypt & validate</text>
+                        <text x="150" y="386" text-anchor="middle" font-size="11">Ratchet S2C keys</text>
+                        <text x="150" y="404" text-anchor="middle" font-size="11">S2C Round: 0-&gt;1</text>
+                        
+                        <!-- Message 3: CLIENT_DATA -->
+                        <line x1="250" y1="440" x2="750" y2="490" stroke="#27ae60" stroke-width="3" marker-end="url(#arrowGreen)"/>
+                        <rect x="420" y="445" width="160" height="40" fill="#d5f4e6" stroke="#27ae60" stroke-width="2" rx="5"/>
+                        <text x="500" y="463" text-anchor="middle" fill="#27ae60" font-size="13" font-weight="bold">CLIENT_DATA</text>
+                        <text x="500" y="478" text-anchor="middle" fill="#27ae60" font-size="11">(nonce_1, value, R=1)</text>
+                        
+                        <!-- Server processing -->
+                        <rect x="760" y="500" width="180" height="80" fill="#fff3cd" stroke="#ffc107" stroke-width="2" rx="5"/>
+                        <text x="850" y="520" text-anchor="middle" font-size="11">Verify HMAC_C2S_1</text>
+                        <text x="850" y="538" text-anchor="middle" font-size="11">Decrypt & validate</text>
+                        <text x="850" y="556" text-anchor="middle" font-size="11">Ratchet C2S keys</text>
+                        <text x="850" y="574" text-anchor="middle" font-size="11">C2S Round: 1-&gt;2</text>
+                        
+                        <!-- Message 4: SERVER_AGGR_RESPONSE -->
+                        <line x1="750" y1="610" x2="250" y2="660" stroke="#9b59b6" stroke-width="3" marker-end="url(#arrow)"/>
+                        <rect x="360" y="615" width="280" height="40" fill="#e8daef" stroke="#9b59b6" stroke-width="2" rx="5"/>
+                        <text x="500" y="633" text-anchor="middle" fill="#9b59b6" font-size="13" font-weight="bold">SERVER_AGGR_RESPONSE</text>
+                        <text x="500" y="648" text-anchor="middle" fill="#9b59b6" font-size="11">(total, status, R=1)</text>
+                        
+                        <!-- Client processing -->
+                        <rect x="60" y="670" width="180" height="80" fill="#fff3cd" stroke="#ffc107" stroke-width="2" rx="5"/>
+                        <text x="150" y="690" text-anchor="middle" font-size="11">Verify HMAC_S2C_1</text>
+                        <text x="150" y="708" text-anchor="middle" font-size="11">Decrypt & validate</text>
+                        <text x="150" y="726" text-anchor="middle" font-size="11">Ratchet S2C keys</text>
+                        <text x="150" y="744" text-anchor="middle" font-size="11">S2C Round: 1-&gt;2</text>
+                        
+                        <!-- Round indicators -->
+                        <text x="250" y="790" text-anchor="middle" fill="#3498db" font-size="14" font-weight="bold">Client: C2S_R=2, S2C_R=2</text>
+                        <text x="750" y="790" text-anchor="middle" fill="#e74c3c" font-size="14" font-weight="bold">Server: C2S_R=2, S2C_R=2</text>
+                        
+                        <text x="500" y="830" text-anchor="middle" fill="#27ae60" font-size="16" font-weight="bold">Keys Synchronized</text>
+                    </svg>
+                    
+                    <div class="defense">
+                        <strong>Key Points:</strong> Each message includes verification, decryption, and key ratcheting. 
+                        Round numbers increment independently for each direction (C2S and S2C). Both parties maintain 
+                        synchronized state through deterministic key evolution.
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Key Ratcheting -->
+            <div id="key-ratcheting" class="section">
+                <h2 class="section-title">Key Ratcheting Mechanism</h2>
+                <div class="diagram-container">
+                    <h3 class="diagram-title">Forward Secrecy Through Key Evolution</h3>
+                    <svg viewBox="0 0 1200 500" xmlns="http://www.w3.org/2000/svg">
+                        <!-- C2S Ratcheting -->
+                        <text x="600" y="30" text-anchor="middle" fill="#2c3e50" font-size="20" font-weight="bold">Client-to-Server Key Ratcheting</text>
+                        
+                        <rect x="50" y="60" width="200" height="80" fill="#3498db" stroke="#2980b9" stroke-width="2" rx="5"/>
+                        <text x="150" y="90" text-anchor="middle" fill="white" font-size="14" font-weight="bold">C2S_Enc_R</text>
+                        <text x="150" y="110" text-anchor="middle" fill="white" font-size="14" font-weight="bold">C2S_Mac_R</text>
+                        <text x="150" y="130" text-anchor="middle" fill="white" font-size="11">(Round R)</text>
+                        
+                        <text x="330" y="100" text-anchor="middle" fill="#2c3e50" font-size="13" font-weight="bold">Message R</text>
+                        <rect x="280" y="110" width="100" height="30" fill="#ecf0f1" stroke="#95a5a6" stroke-width="1" rx="3"/>
+                        <text x="330" y="130" text-anchor="middle" font-size="11">Ciphertext_R</text>
+                        <rect x="280" y="145" width="100" height="30" fill="#ecf0f1" stroke="#95a5a6" stroke-width="1" rx="3"/>
+                        <text x="330" y="165" text-anchor="middle" font-size="11">Nonce_R</text>
+                        
+                        <path d="M 250 100 L 460 100 L 460 150 L 650 150" stroke="#e67e22" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+                        <path d="M 380 160 L 460 160 L 460 185 L 650 185" stroke="#e67e22" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+                        
+                        <rect x="650" y="60" width="250" height="160" fill="#f39c12" stroke="#e67e22" stroke-width="2" rx="5"/>
+                        <text x="775" y="85" text-anchor="middle" fill="white" font-size="12" font-weight="bold">Key Evolution</text>
+                        <text x="775" y="110" text-anchor="middle" fill="white" font-size="11">C2S_Enc_{R+1} = </text>
+                        <text x="775" y="128" text-anchor="middle" fill="white" font-size="11">SHA256(C2S_Enc_R ||</text>
+                        <text x="775" y="146" text-anchor="middle" fill="white" font-size="11">Ciphertext_R)[0:16]</text>
+                        <line x1="660" y1="160" x2="890" y2="160" stroke="white" stroke-width="1"/>
+                        <text x="775" y="180" text-anchor="middle" fill="white" font-size="11">C2S_Mac_{R+1} = </text>
+                        <text x="775" y="198" text-anchor="middle" fill="white" font-size="11">SHA256(C2S_Mac_R ||</text>
+                        <text x="775" y="216" text-anchor="middle" fill="white" font-size="11">Nonce_R)</text>
+                        
+                        <line x1="900" y1="150" x2="950" y2="150" stroke="#27ae60" stroke-width="3" marker-end="url(#arrowGreen)"/>
+                        
+                        <rect x="950" y="60" width="200" height="80" fill="#27ae60" stroke="#229954" stroke-width="2" rx="5"/>
+                        <text x="1050" y="90" text-anchor="middle" fill="white" font-size="14" font-weight="bold">C2S_Enc_{R+1}</text>
+                        <text x="1050" y="110" text-anchor="middle" fill="white" font-size="14" font-weight="bold">C2S_Mac_{R+1}</text>
+                        <text x="1050" y="130" text-anchor="middle" fill="white" font-size="11">(Round R+1)</text>
+                        
+                        <!-- S2C Ratcheting -->
+                        <text x="600" y="280" text-anchor="middle" fill="#2c3e50" font-size="20" font-weight="bold">Server-to-Client Key Ratcheting</text>
+                        
+                        <rect x="50" y="310" width="200" height="80" fill="#9b59b6" stroke="#8e44ad" stroke-width="2" rx="5"/>
+                        <text x="150" y="340" text-anchor="middle" fill="white" font-size="14" font-weight="bold">S2C_Enc_R</text>
+                        <text x="150" y="360" text-anchor="middle" fill="white" font-size="14" font-weight="bold">S2C_Mac_R</text>
+                        <text x="150" y="380" text-anchor="middle" fill="white" font-size="11">(Round R)</text>
+                        
+                        <text x="330" y="350" text-anchor="middle" fill="#2c3e50" font-size="13" font-weight="bold">Message R</text>
+                        <rect x="280" y="360" width="100" height="30" fill="#ecf0f1" stroke="#95a5a6" stroke-width="1" rx="3"/>
+                        <text x="330" y="380" text-anchor="middle" font-size="11">AggrData_R</text>
+                        <rect x="280" y="395" width="100" height="30" fill="#ecf0f1" stroke="#95a5a6" stroke-width="1" rx="3"/>
+                        <text x="330" y="415" text-anchor="middle" font-size="11">StatusCode_R</text>
+                        
+                        <path d="M 250 350 L 460 350 L 460 380 L 650 380" stroke="#e67e22" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+                        <path d="M 380 410 L 460 410 L 460 435 L 650 435" stroke="#e67e22" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+                        
+                        <rect x="650" y="310" width="250" height="160" fill="#f39c12" stroke="#e67e22" stroke-width="2" rx="5"/>
+                        <text x="775" y="335" text-anchor="middle" fill="white" font-size="12" font-weight="bold">Key Evolution</text>
+                        <text x="775" y="360" text-anchor="middle" fill="white" font-size="11">S2C_Enc_{R+1} = </text>
+                        <text x="775" y="378" text-anchor="middle" fill="white" font-size="11">SHA256(S2C_Enc_R ||</text>
+                        <text x="775" y="396" text-anchor="middle" fill="white" font-size="11">AggrData_R)[0:16]</text>
+                        <line x1="660" y1="410" x2="890" y2="410" stroke="white" stroke-width="1"/>
+                        <text x="775" y="430" text-anchor="middle" fill="white" font-size="11">S2C_Mac_{R+1} = </text>
+                        <text x="775" y="448" text-anchor="middle" fill="white" font-size="11">SHA256(S2C_Mac_R ||</text>
+                        <text x="775" y="466" text-anchor="middle" fill="white" font-size="11">StatusCode_R)</text>
+                        
+                        <line x1="900" y1="400" x2="950" y2="400" stroke="#27ae60" stroke-width="3" marker-end="url(#arrowGreen)"/>
+                        
+                        <rect x="950" y="310" width="200" height="80" fill="#27ae60" stroke="#229954" stroke-width="2" rx="5"/>
+                        <text x="1050" y="340" text-anchor="middle" fill="white" font-size="14" font-weight="bold">S2C_Enc_{R+1}</text>
+                        <text x="1050" y="360" text-anchor="middle" fill="white" font-size="14" font-weight="bold">S2C_Mac_{R+1}</text>
+                        <text x="1050" y="380" text-anchor="middle" fill="white" font-size="11">(Round R+1)</text>
+                    </svg>
+                    
+                    <div class="defense">
+                        <strong>Forward Secrecy:</strong> Keys evolve deterministically after each message using SHA256 hash function. 
+                        Compromising Key_R does not allow decryption of past messages (rounds &lt; R) since hash functions are one-way. 
+                        Both sender and receiver compute identical new keys using the same message data.
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Encryption and Decryption -->
+            <div id="encryption-decryption" class="section">
+                <h2 class="section-title">Message Encryption & Decryption</h2>
+                
+                <!-- AES-CBC Mode Diagram -->
+                <div class="diagram-container">
+                    <h3 class="diagram-title">AES-128-CBC Mode: How It Works</h3>
+                    <svg viewBox="0 0 1400 900" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <marker id="arrowBlue" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                                <path d="M0,0 L0,6 L9,3 z" fill="#3498db" />
+                            </marker>
+                            <marker id="arrowRed" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                                <path d="M0,0 L0,6 L9,3 z" fill="#e74c3c" />
+                            </marker>
+                            <marker id="arrowGreen" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                                <path d="M0,0 L0,6 L9,3 z" fill="#27ae60" />
+                            </marker>
+                        </defs>
+                        
+                        <!-- Title and Properties -->
+                        <text x="700" y="30" text-anchor="middle" fill="#2c3e50" font-size="22" font-weight="bold">AES-128-CBC Encryption & Decryption</text>
+                        
+                        <rect x="100" y="50" width="1200" height="60" fill="#ecf0f1" stroke="#95a5a6" stroke-width="2" rx="5"/>
+                        <text x="700" y="75" text-anchor="middle" fill="#2c3e50" font-size="14" font-weight="bold">Algorithm Properties:</text>
+                        <text x="300" y="95" text-anchor="middle" fill="#34495e" font-size="12">Block Size: 128 bits (16 bytes)</text>
+                        <text x="600" y="95" text-anchor="middle" fill="#34495e" font-size="12">Key Size: 128 bits (16 bytes)</text>
+                        <text x="900" y="95" text-anchor="middle" fill="#34495e" font-size="12">Mode: Cipher Block Chaining (CBC)</text>
+                        <text x="1150" y="95" text-anchor="middle" fill="#34495e" font-size="12">Library: PyCryptodome</text>
+                        
+                        <!-- ENCRYPTION SECTION -->
+                        <text x="350" y="160" text-anchor="middle" fill="#3498db" font-size="20" font-weight="bold">ENCRYPTION PROCESS</text>
+                        
+                        <!-- Block 1 Encryption -->
+                        <rect x="50" y="190" width="600" height="280" fill="#d6eaf8" fill-opacity="0.3" stroke="#3498db" stroke-width="2" rx="5"/>
+                        <text x="350" y="215" text-anchor="middle" fill="#2c3e50" font-size="14" font-weight="bold">Block 1</text>
+                        
+                        <!-- IV -->
+                        <rect x="100" y="230" width="120" height="50" fill="#9b59b6" stroke="#8e44ad" stroke-width="2" rx="5"/>
+                        <text x="160" y="250" text-anchor="middle" fill="white" font-size="13" font-weight="bold">IV</text>
+                        <text x="160" y="267" text-anchor="middle" fill="white" font-size="11">16 bytes random</text>
+                        
+                        <!-- Plaintext Block 1 -->
+                        <rect x="280" y="230" width="140" height="50" fill="#ecf0f1" stroke="#95a5a6" stroke-width="2" rx="5"/>
+                        <text x="350" y="250" text-anchor="middle" fill="#2c3e50" font-size="13" font-weight="bold">Plaintext</text>
+                        <text x="350" y="267" text-anchor="middle" fill="#7f8c8d" font-size="11">Block 1</text>
+                        
+                        <!-- XOR Operation -->
+                        <line x1="160" y1="280" x2="200" y2="320" stroke="#3498db" stroke-width="2" marker-end="url(#arrowBlue)"/>
+                        <line x1="350" y1="280" x2="280" y2="320" stroke="#3498db" stroke-width="2" marker-end="url(#arrowBlue)"/>
+                        
+                        <circle cx="240" cy="320" r="30" fill="#f39c12" stroke="#e67e22" stroke-width="2"/>
+                        <text x="240" y="330" text-anchor="middle" fill="white" font-size="18" font-weight="bold">⊕</text>
+                        <text x="240" y="360" text-anchor="middle" fill="#e67e22" font-size="11" font-weight="bold">XOR</text>
+                        
+                        <!-- Arrow to AES -->
+                        <line x1="240" y1="350" x2="240" y2="380" stroke="#3498db" stroke-width="2" marker-end="url(#arrowBlue)"/>
+                        
+                        <!-- Encryption Key -->
+                        <rect x="480" y="320" width="140" height="50" fill="#3498db" stroke="#2980b9" stroke-width="2" rx="5"/>
+                        <text x="550" y="340" text-anchor="middle" fill="white" font-size="12" font-weight="bold">Encryption Key</text>
+                        <text x="550" y="357" text-anchor="middle" fill="white" font-size="10">AES-128 (16 bytes)</text>
+                        
+                        <!-- AES Encrypt Box -->
+                        <rect x="150" y="380" width="180" height="60" fill="#27ae60" stroke="#229954" stroke-width="3" rx="5"/>
+                        <text x="240" y="405" text-anchor="middle" fill="white" font-size="15" font-weight="bold">AES ENCRYPT</text>
+                        <text x="240" y="425" text-anchor="middle" fill="white" font-size="11">128-bit block cipher</text>
+                        
+                        <!-- Arrow from key to AES -->
+                        <line x1="480" y1="345" x2="330" y2="410" stroke="#3498db" stroke-width="2" marker-end="url(#arrowBlue)"/>
+                        
+                        <!-- Arrow to Ciphertext -->
+                        <line x1="330" y1="410" x2="480" y2="410" stroke="#3498db" stroke-width="2" marker-end="url(#arrowBlue)"/>
+                        
+                        <!-- Ciphertext Block 1 -->
+                        <rect x="480" y="380" width="140" height="60" fill="#e74c3c" stroke="#c0392b" stroke-width="2" rx="5"/>
+                        <text x="550" y="405" text-anchor="middle" fill="white" font-size="13" font-weight="bold">Ciphertext</text>
+                        <text x="550" y="425" text-anchor="middle" fill="white" font-size="11">Block 1</text>
+                        
+                        <!-- Used as IV for Block 2 arrow -->
+                        <line x1="550" y1="440" x2="680" y2="230" stroke="#9b59b6" stroke-width="2" stroke-dasharray="5,5" marker-end="url(#arrowBlue)"/>
+                        <text x="620" y="340" text-anchor="middle" fill="#9b59b6" font-size="11" font-weight="bold">Used as IV</text>
+                        <text x="620" y="355" text-anchor="middle" fill="#9b59b6" font-size="11" font-weight="bold">for Block 2</text>
+                        
+                        <!-- Block 2 Encryption (simplified) -->
+                        <rect x="700" y="190" width="550" height="280" fill="#d6eaf8" fill-opacity="0.3" stroke="#3498db" stroke-width="2" rx="5"/>
+                        <text x="975" y="215" text-anchor="middle" fill="#2c3e50" font-size="14" font-weight="bold">Block 2 (and subsequent blocks)</text>
+                        
+                        <!-- Ciphertext from Block 1 (as IV) -->
+                        <rect x="730" y="230" width="140" height="50" fill="#e74c3c" stroke="#c0392b" stroke-width="2" rx="5"/>
+                        <text x="800" y="250" text-anchor="middle" fill="white" font-size="12" font-weight="bold">Ciphertext 1</text>
+                        <text x="800" y="267" text-anchor="middle" fill="white" font-size="10">(acts as IV)</text>
+                        
+                        <!-- Plaintext Block 2 -->
+                        <rect x="920" y="230" width="140" height="50" fill="#ecf0f1" stroke="#95a5a6" stroke-width="2" rx="5"/>
+                        <text x="990" y="250" text-anchor="middle" fill="#2c3e50" font-size="13" font-weight="bold">Plaintext</text>
+                        <text x="990" y="267" text-anchor="middle" fill="#7f8c8d" font-size="11">Block 2</text>
+                        
+                        <!-- XOR -->
+                        <line x1="800" y1="280" x2="840" y2="320" stroke="#3498db" stroke-width="2" marker-end="url(#arrowBlue)"/>
+                        <line x1="990" y1="280" x2="920" y2="320" stroke="#3498db" stroke-width="2" marker-end="url(#arrowBlue)"/>
+                        
+                        <circle cx="880" cy="320" r="30" fill="#f39c12" stroke="#e67e22" stroke-width="2"/>
+                        <text x="880" y="330" text-anchor="middle" fill="white" font-size="18" font-weight="bold">⊕</text>
+                        
+                        <!-- AES Encrypt -->
+                        <line x1="880" y1="350" x2="880" y2="380" stroke="#3498db" stroke-width="2" marker-end="url(#arrowBlue)"/>
+                        
+                        <rect x="790" y="380" width="180" height="60" fill="#27ae60" stroke="#229954" stroke-width="3" rx="5"/>
+                        <text x="880" y="405" text-anchor="middle" fill="white" font-size="15" font-weight="bold">AES ENCRYPT</text>
+                        <text x="880" y="425" text-anchor="middle" fill="white" font-size="11">(same key)</text>
+                        
+                        <!-- Ciphertext Block 2 -->
+                        <line x1="970" y1="410" x2="1100" y2="410" stroke="#3498db" stroke-width="2" marker-end="url(#arrowBlue)"/>
+                        
+                        <rect x="1100" y="380" width="140" height="60" fill="#e74c3c" stroke="#c0392b" stroke-width="2" rx="5"/>
+                        <text x="1170" y="405" text-anchor="middle" fill="white" font-size="13" font-weight="bold">Ciphertext</text>
+                        <text x="1170" y="425" text-anchor="middle" fill="white" font-size="11">Block 2</text>
+                        
+                        <!-- Chaining indicator -->
+                        <text x="975" y="460" text-anchor="middle" fill="#9b59b6" font-size="12" font-weight="bold">... continues for all blocks (chaining)</text>
+                        
+                        <!-- DECRYPTION SECTION -->
+                        <text x="700" y="540" text-anchor="middle" fill="#e74c3c" font-size="20" font-weight="bold">DECRYPTION PROCESS (REVERSED)</text>
+                        
+                        <!-- Single Block Decryption -->
+                        <rect x="300" y="570" width="800" height="260" fill="#fadbd8" fill-opacity="0.3" stroke="#e74c3c" stroke-width="2" rx="5"/>
+                        <text x="700" y="595" text-anchor="middle" fill="#2c3e50" font-size="14" font-weight="bold">Decrypting Block 1</text>
+                        
+                        <!-- Ciphertext Block -->
+                        <rect x="350" y="620" width="140" height="50" fill="#e74c3c" stroke="#c0392b" stroke-width="2" rx="5"/>
+                        <text x="420" y="640" text-anchor="middle" fill="white" font-size="13" font-weight="bold">Ciphertext</text>
+                        <text x="420" y="657" text-anchor="middle" fill="white" font-size="11">Block 1</text>
+                        
+                        <!-- Decryption Key -->
+                        <rect x="560" y="620" width="140" height="50" fill="#3498db" stroke="#2980b9" stroke-width="2" rx="5"/>
+                        <text x="630" y="640" text-anchor="middle" fill="white" font-size="12" font-weight="bold">Decryption Key</text>
+                        <text x="630" y="657" text-anchor="middle" fill="white" font-size="10">(same as encrypt)</text>
+                        
+                        <!-- AES Decrypt -->
+                        <line x1="420" y1="670" x2="470" y2="710" stroke="#e74c3c" stroke-width="2" marker-end="url(#arrowRed)"/>
+                        <line x1="630" y1="670" x2="550" y2="710" stroke="#e74c3c" stroke-width="2" marker-end="url(#arrowRed)"/>
+                        
+                        <rect x="420" y="710" width="180" height="60" fill="#27ae60" stroke="#229954" stroke-width="3" rx="5"/>
+                        <text x="510" y="735" text-anchor="middle" fill="white" font-size="15" font-weight="bold">AES DECRYPT</text>
+                        <text x="510" y="755" text-anchor="middle" fill="white" font-size="11">128-bit block cipher</text>
+                        
+                        <!-- Arrow to XOR -->
+                        <line x1="600" y1="740" x2="700" y2="740" stroke="#e74c3c" stroke-width="2" marker-end="url(#arrowRed)"/>
+                        
+                        <!-- IV for XOR -->
+                        <rect x="800" y="620" width="120" height="50" fill="#9b59b6" stroke="#8e44ad" stroke-width="2" rx="5"/>
+                        <text x="860" y="640" text-anchor="middle" fill="white" font-size="13" font-weight="bold">IV</text>
+                        <text x="860" y="657" text-anchor="middle" fill="white" font-size="11">(original)</text>
+                        
+                        <line x1="860" y1="670" x2="770" y2="720" stroke="#e74c3c" stroke-width="2" marker-end="url(#arrowRed)"/>
+                        
+                        <!-- XOR Operation -->
+                        <circle cx="740" cy="740" r="30" fill="#f39c12" stroke="#e67e22" stroke-width="2"/>
+                        <text x="740" y="750" text-anchor="middle" fill="white" font-size="18" font-weight="bold">⊕</text>
+                        <text x="740" y="780" text-anchor="middle" fill="#e67e22" font-size="11" font-weight="bold">XOR</text>
+                        
+                        <!-- Arrow to Plaintext -->
+                        <line x1="770" y1="740" x2="930" y2="740" stroke="#e74c3c" stroke-width="2" marker-end="url(#arrowRed)"/>
+                        
+                        <!-- Recovered Plaintext -->
+                        <rect x="930" y="710" width="140" height="60" fill="#d5f4e6" stroke="#27ae60" stroke-width="3" rx="5"/>
+                        <text x="1000" y="735" text-anchor="middle" fill="#27ae60" font-size="13" font-weight="bold">Plaintext</text>
+                        <text x="1000" y="755" text-anchor="middle" fill="#27ae60" font-size="11">Block 1 (recovered)</text>
+                        
+                        <!-- Key benefits box -->
+                        <rect x="100" y="860" width="1200" height="30" fill="#d5f4e6" stroke="#27ae60" stroke-width="2" rx="5"/>
+                        <text x="700" y="880" text-anchor="middle" fill="#27ae60" font-size="13" font-weight="bold">
+                            Why CBC? • Chaining prevents patterns • Random IV ensures uniqueness • NIST approved • Each block depends on previous
+                        </text>
+                    </svg>
+                    
+                    <div class="description">
+                        <strong>AES-128-CBC Operation:</strong><br>
+                        <strong>Encryption:</strong> Each plaintext block is XORed with the previous ciphertext block (or IV for the first block) before encryption. 
+                        This creates a chain where each ciphertext block depends on all previous plaintext blocks.<br><br>
+                        <strong>Decryption:</strong> The process is reversed - ciphertext is decrypted with AES, then XORed with the previous ciphertext block 
+                        (or IV) to recover the original plaintext.<br><br>
+                        <strong>Random IV:</strong> A cryptographically secure random 16-byte IV is generated using Python's secrets module for each message, 
+                        ensuring that encrypting the same plaintext multiple times produces different ciphertexts, preventing pattern analysis attacks.
+                    </div>
+                </div>
+                
+                <!-- PKCS#7 Padding Diagram -->
+                <div class="diagram-container">
+                    <h3 class="diagram-title">PKCS#7 Padding Mechanism</h3>
+                    <svg viewBox="0 0 1400 1000" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <marker id="arrowOrange" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+                                <path d="M0,0 L0,6 L9,3 z" fill="#f39c12" />
+                            </marker>
+                        </defs>
+                        
+                        <!-- Title -->
+                        <text x="700" y="30" text-anchor="middle" fill="#2c3e50" font-size="22" font-weight="bold">PKCS#7 Padding</text>
+                        <text x="700" y="55" text-anchor="middle" fill="#7f8c8d" font-size="14">Problem: AES operates on 16-byte blocks; data may not be multiple of 16</text>
+                        
+                        <!-- Example 1: 10 bytes of data -->
+                        <text x="150" y="110" text-anchor="start" fill="#2c3e50" font-size="18" font-weight="bold">Example 1: Data with 10 bytes (needs padding)</text>
+                        
+                        <!-- Original Data -->
+                        <text x="150" y="150" text-anchor="start" fill="#34495e" font-size="14" font-weight="bold">Original Data (10 bytes):</text>
+                        
+                        <rect x="150" y="170" width="500" height="60" fill="#ecf0f1" stroke="#95a5a6" stroke-width="2" rx="5"/>
+                        
+                        <!-- Individual bytes -->
+                        <rect x="160" y="180" width="40" height="40" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="180" y="205" text-anchor="middle" fill="white" font-size="14" font-weight="bold">A</text>
+                        
+                        <rect x="210" y="180" width="40" height="40" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="230" y="205" text-anchor="middle" fill="white" font-size="14" font-weight="bold">B</text>
+                        
+                        <rect x="260" y="180" width="40" height="40" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="280" y="205" text-anchor="middle" fill="white" font-size="14" font-weight="bold">C</text>
+                        
+                        <rect x="310" y="180" width="40" height="40" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="330" y="205" text-anchor="middle" fill="white" font-size="14" font-weight="bold">D</text>
+                        
+                        <rect x="360" y="180" width="40" height="40" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="380" y="205" text-anchor="middle" fill="white" font-size="14" font-weight="bold">E</text>
+                        
+                        <rect x="410" y="180" width="40" height="40" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="430" y="205" text-anchor="middle" fill="white" font-size="14" font-weight="bold">F</text>
+                        
+                        <rect x="460" y="180" width="40" height="40" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="480" y="205" text-anchor="middle" fill="white" font-size="14" font-weight="bold">G</text>
+                        
+                        <rect x="510" y="180" width="40" height="40" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="530" y="205" text-anchor="middle" fill="white" font-size="14" font-weight="bold">H</text>
+                        
+                        <rect x="560" y="180" width="40" height="40" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="580" y="205" text-anchor="middle" fill="white" font-size="14" font-weight="bold">I</text>
+                        
+                        <rect x="610" y="180" width="40" height="40" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="630" y="205" text-anchor="middle" fill="white" font-size="14" font-weight="bold">J</text>
+                        
+                        <!-- Calculation -->
+                        <rect x="720" y="170" width="220" height="60" fill="#fff3cd" stroke="#ffc107" stroke-width="2" rx="5"/>
+                        <text x="830" y="195" text-anchor="middle" fill="#856404" font-size="13" font-weight="bold">Padding Calculation:</text>
+                        <text x="830" y="215" text-anchor="middle" fill="#856404" font-size="12">16 - 10 = 6 bytes needed</text>
+                        
+                        <!-- Arrow down -->
+                        <line x1="400" y1="230" x2="400" y2="270" stroke="#f39c12" stroke-width="3" marker-end="url(#arrowOrange)"/>
+                        <text x="460" y="255" text-anchor="start" fill="#f39c12" font-size="13" font-weight="bold">Apply PKCS#7 Padding</text>
+                        
+                        <!-- Padded Data -->
+                        <text x="150" y="300" text-anchor="start" fill="#34495e" font-size="14" font-weight="bold">After Padding (16 bytes):</text>
+                        
+                        <rect x="150" y="320" width="800" height="60" fill="#d5f4e6" stroke="#27ae60" stroke-width="2" rx="5"/>
+                        
+                        <!-- Original data bytes -->
+                        <rect x="160" y="330" width="40" height="40" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="180" y="355" text-anchor="middle" fill="white" font-size="14" font-weight="bold">A</text>
+                        
+                        <rect x="210" y="330" width="40" height="40" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="230" y="355" text-anchor="middle" fill="white" font-size="14" font-weight="bold">B</text>
+                        
+                        <rect x="260" y="330" width="40" height="40" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="280" y="355" text-anchor="middle" fill="white" font-size="14" font-weight="bold">C</text>
+                        
+                        <rect x="310" y="330" width="40" height="40" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="330" y="355" text-anchor="middle" fill="white" font-size="14" font-weight="bold">D</text>
+                        
+                        <rect x="360" y="330" width="40" height="40" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="380" y="355" text-anchor="middle" fill="white" font-size="14" font-weight="bold">E</text>
+                        
+                        <rect x="410" y="330" width="40" height="40" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="430" y="355" text-anchor="middle" fill="white" font-size="14" font-weight="bold">F</text>
+                        
+                        <rect x="460" y="330" width="40" height="40" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="480" y="355" text-anchor="middle" fill="white" font-size="14" font-weight="bold">G</text>
+                        
+                        <rect x="510" y="330" width="40" height="40" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="530" y="355" text-anchor="middle" fill="white" font-size="14" font-weight="bold">H</text>
+                        
+                        <rect x="560" y="330" width="40" height="40" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="580" y="355" text-anchor="middle" fill="white" font-size="14" font-weight="bold">I</text>
+                        
+                        <rect x="610" y="330" width="40" height="40" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="630" y="355" text-anchor="middle" fill="white" font-size="14" font-weight="bold">J</text>
+                        
+                        <!-- Padding bytes -->
+                        <rect x="660" y="330" width="40" height="40" fill="#f39c12" stroke="#e67e22" stroke-width="2"/>
+                        <text x="680" y="355" text-anchor="middle" fill="white" font-size="14" font-weight="bold">6</text>
+                        
+                        <rect x="710" y="330" width="40" height="40" fill="#f39c12" stroke="#e67e22" stroke-width="2"/>
+                        <text x="730" y="355" text-anchor="middle" fill="white" font-size="14" font-weight="bold">6</text>
+                        
+                        <rect x="760" y="330" width="40" height="40" fill="#f39c12" stroke="#e67e22" stroke-width="2"/>
+                        <text x="780" y="355" text-anchor="middle" fill="white" font-size="14" font-weight="bold">6</text>
+                        
+                        <rect x="810" y="330" width="40" height="40" fill="#f39c12" stroke="#e67e22" stroke-width="2"/>
+                        <text x="830" y="355" text-anchor="middle" fill="white" font-size="14" font-weight="bold">6</text>
+                        
+                        <rect x="860" y="330" width="40" height="40" fill="#f39c12" stroke="#e67e22" stroke-width="2"/>
+                        <text x="880" y="355" text-anchor="middle" fill="white" font-size="14" font-weight="bold">6</text>
+                        
+                        <rect x="910" y="330" width="40" height="40" fill="#f39c12" stroke="#e67e22" stroke-width="2"/>
+                        <text x="930" y="355" text-anchor="middle" fill="white" font-size="14" font-weight="bold">6</text>
+                        
+                        <!-- Labels -->
+                        <text x="405" y="405" text-anchor="middle" fill="#2c3e50" font-size="12">Original Data (10 bytes)</text>
+                        <text x="785" y="405" text-anchor="middle" fill="#e67e22" font-size="12" font-weight="bold">Padding (6 bytes)</text>
+                        
+                        <!-- PKCS#7 Rule -->
+                        <rect x="1000" y="320" width="350" height="60" fill="#e8daef" stroke="#9b59b6" stroke-width="2" rx="5"/>
+                        <text x="1175" y="345" text-anchor="middle" fill="#6c3483" font-size="13" font-weight="bold">PKCS#7 Rule:</text>
+                        <text x="1175" y="365" text-anchor="middle" fill="#6c3483" font-size="12">Each padding byte = padding_length</text>
+                        
+                        <!-- Decryption Process -->
+                        <text x="150" y="460" text-anchor="start" fill="#2c3e50" font-size="16" font-weight="bold">During Decryption (Removing Padding):</text>
+                        
+                        <rect x="150" y="480" width="800" height="140" fill="#fadbd8" fill-opacity="0.3" stroke="#e74c3c" stroke-width="2" rx="5"/>
+                        
+                        <text x="170" y="510" text-anchor="start" fill="#34495e" font-size="13" font-weight="bold">Step 1:</text>
+                        <text x="240" y="510" text-anchor="start" fill="#34495e" font-size="12">Read last byte → value = 6</text>
+                        
+                        <text x="170" y="535" text-anchor="start" fill="#34495e" font-size="13" font-weight="bold">Step 2:</text>
+                        <text x="240" y="535" text-anchor="start" fill="#34495e" font-size="12">Verify last 6 bytes all equal 6 → Valid!</text>
+                        
+                        <text x="170" y="560" text-anchor="start" fill="#34495e" font-size="13" font-weight="bold">Step 3:</text>
+                        <text x="240" y="560" text-anchor="start" fill="#34495e" font-size="12">Remove last 6 bytes</text>
+                        
+                        <text x="170" y="585" text-anchor="start" fill="#34495e" font-size="13" font-weight="bold">Step 4:</text>
+                        <text x="240" y="585" text-anchor="start" fill="#34495e" font-size="12">Return original 10 bytes: [A][B][C][D][E][F][G][H][I][J]</text>
+                        
+                        <rect x="170" y="595" width="760" height="15" fill="#27ae60" rx="3"/>
+                        <text x="550" y="607" text-anchor="middle" fill="white" font-size="11" font-weight="bold">Unambiguous: Always know exactly how many bytes to remove</text>
+                        
+                        <!-- Example 2: Edge Case -->
+                        <text x="150" y="660" text-anchor="start" fill="#2c3e50" font-size="18" font-weight="bold">Example 2: Edge Case - Data already 16 bytes</text>
+                        
+                        <!-- Original 16 bytes -->
+                        <text x="150" y="700" text-anchor="start" fill="#34495e" font-size="14" font-weight="bold">Original Data (16 bytes - perfect block):</text>
+                        
+                        <rect x="150" y="720" width="800" height="50" fill="#ecf0f1" stroke="#95a5a6" stroke-width="2" rx="5"/>
+                        <text x="550" y="750" text-anchor="middle" fill="#2c3e50" font-size="13" font-weight="bold">16 bytes of data (complete AES block)</text>
+                        
+                        <!-- Arrow -->
+                        <line x1="550" y1="770" x2="550" y2="800" stroke="#f39c12" stroke-width="3" marker-end="url(#arrowOrange)"/>
+                        <text x="610" y="790" text-anchor="start" fill="#f39c12" font-size="13" font-weight="bold">Must add FULL padding block!</text>
+                        
+                        <!-- After padding -->
+                        <text x="150" y="830" text-anchor="start" fill="#34495e" font-size="14" font-weight="bold">After Padding (32 bytes total):</text>
+                        
+                        <rect x="150" y="850" width="400" height="50" fill="#3498db" fill-opacity="0.3" stroke="#3498db" stroke-width="2" rx="5"/>
+                        <text x="350" y="880" text-anchor="middle" fill="#2c3e50" font-size="13" font-weight="bold">16 bytes original data</text>
+                        
+                        <rect x="560" y="850" width="400" height="50" fill="#f39c12" fill-opacity="0.3" stroke="#f39c12" stroke-width="2" rx="5"/>
+                        <text x="760" y="875" text-anchor="middle" fill="#e67e22" font-size="13" font-weight="bold">[16][16][16]...[16]</text>
+                        <text x="760" y="893" text-anchor="middle" fill="#e67e22" font-size="11">(16 bytes of padding, each = 16)</text>
+                        
+                        <!-- Why Important Box -->
+                        <rect x="150" y="930" width="1100" height="50" fill="#d5f4e6" stroke="#27ae60" stroke-width="3" rx="5"/>
+                        <text x="700" y="955" text-anchor="middle" fill="#27ae60" font-size="15" font-weight="bold">Why Important?</text>
+                        <text x="700" y="973" text-anchor="middle" fill="#27ae60" font-size="12">
+                            Unambiguous removal • Prevents padding oracle attacks (with HMAC-before-decrypt) • Industry standard (RFC 5652)
+                        </text>
+                    </svg>
+                    
+                    <div class="description">
+                        <strong>PKCS#7 Padding Explained:</strong><br>
+                        <strong>The Rule:</strong> Add N padding bytes, where each byte has the value N. This ensures the total length is a multiple of 16 bytes (AES block size).<br><br>
+                        <strong>Example 1:</strong> 10 bytes of data needs 6 bytes of padding → add six bytes, each with value 6: [data][6][6][6][6][6][6]<br><br>
+                        <strong>Example 2 (Edge Case):</strong> When data is already 16 bytes (a complete block), add a FULL block of 16 padding bytes, each with value 16. 
+                        This prevents ambiguity - without it, you couldn't tell if the last byte of the original data was meant to be padding or actual data.<br><br>
+                        <strong>Decryption:</strong> Read the last byte to determine how many bytes to remove. Verify all padding bytes have the correct value, then remove them to recover the original data.<br><br>
+                        <strong>Security:</strong> When combined with HMAC-before-decrypt, PKCS#7 padding prevents padding oracle attacks because invalid padding is never revealed to an attacker.
+                    </div>
+                </div>
+                
+                <!-- Encryption Diagram -->
+                <div class="diagram-container">
+                    <h3 class="diagram-title">Message Encryption Process (Sender)</h3>
+                    <svg viewBox="0 0 1000 800" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <marker id="arrowBlack" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto" markerUnits="strokeWidth">
+                                <path d="M0,0 L0,6 L9,3 z" fill="#2c3e50" />
+                            </marker>
+                        </defs>
+                        
+                        <!-- Step 1: Plaintext -->
+                        <rect x="350" y="30" width="300" height="60" fill="#ecf0f1" stroke="#95a5a6" stroke-width="3" rx="8"/>
+                        <text x="500" y="55" text-anchor="middle" fill="#2c3e50" font-size="16" font-weight="bold">Plaintext Message</text>
+                        <text x="500" y="75" text-anchor="middle" fill="#7f8c8d" font-size="12">(e.g., nonce + data)</text>
+                        
+                        <!-- Step label -->
+                        <circle cx="40" cy="60" r="25" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="40" y="68" text-anchor="middle" fill="white" font-size="18" font-weight="bold">1</text>
+                        
+                        <!-- Arrow down -->
+                        <line x1="500" y1="90" x2="500" y2="140" stroke="#2c3e50" stroke-width="3" marker-end="url(#arrowBlack)"/>
+                        
+                        <!-- Step 2: PKCS#7 Padding -->
+                        <circle cx="40" cy="170" r="25" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="40" y="178" text-anchor="middle" fill="white" font-size="18" font-weight="bold">2</text>
+                        
+                        <rect x="350" y="140" width="300" height="60" fill="#f39c12" stroke="#e67e22" stroke-width="3" rx="8"/>
+                        <text x="500" y="165" text-anchor="middle" fill="white" font-size="16" font-weight="bold">PKCS#7 Padding</text>
+                        <text x="500" y="185" text-anchor="middle" fill="white" font-size="12">Pad to 16-byte blocks</text>
+                        
+                        <!-- Arrow down -->
+                        <line x1="500" y1="200" x2="500" y2="250" stroke="#2c3e50" stroke-width="3" marker-end="url(#arrowBlack)"/>
+                        
+                        <!-- Step 3: Inputs to AES -->
+                        <circle cx="40" cy="310" r="25" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="40" y="318" text-anchor="middle" fill="white" font-size="18" font-weight="bold">3</text>
+                        
+                        <!-- Padded Data -->
+                        <rect x="120" y="250" width="200" height="50" fill="#f39c12" stroke="#e67e22" stroke-width="2" rx="5"/>
+                        <text x="220" y="280" text-anchor="middle" fill="white" font-size="13" font-weight="bold">Padded Plaintext</text>
+                        
+                        <!-- IV -->
+                        <rect x="380" y="250" width="160" height="50" fill="#9b59b6" stroke="#8e44ad" stroke-width="2" rx="5"/>
+                        <text x="460" y="270" text-anchor="middle" fill="white" font-size="13" font-weight="bold">Random IV</text>
+                        <text x="460" y="288" text-anchor="middle" fill="white" font-size="11">16 bytes</text>
+                        
+                        <!-- Encryption Key -->
+                        <rect x="600" y="250" width="180" height="50" fill="#3498db" stroke="#2980b9" stroke-width="2" rx="5"/>
+                        <text x="690" y="270" text-anchor="middle" fill="white" font-size="13" font-weight="bold">Encryption Key</text>
+                        <text x="690" y="288" text-anchor="middle" fill="white" font-size="11">16 bytes (AES-128)</text>
+                        
+                        <!-- Arrows to AES -->
+                        <line x1="220" y1="300" x2="400" y2="355" stroke="#2c3e50" stroke-width="2" marker-end="url(#arrowBlack)"/>
+                        <line x1="460" y1="300" x2="460" y2="355" stroke="#2c3e50" stroke-width="2" marker-end="url(#arrowBlack)"/>
+                        <line x1="690" y1="300" x2="520" y2="355" stroke="#2c3e50" stroke-width="2" marker-end="url(#arrowBlack)"/>
+                        
+                        <!-- AES Encryption -->
+                        <rect x="300" y="355" width="320" height="70" fill="#27ae60" stroke="#229954" stroke-width="4" rx="8"/>
+                        <text x="460" y="383" text-anchor="middle" fill="white" font-size="18" font-weight="bold">AES-128-CBC Encrypt</text>
+                        <text x="460" y="405" text-anchor="middle" fill="white" font-size="13">Ciphertext = AES(Key, IV, Padded)</text>
+                        
+                        <!-- Arrow down -->
+                        <line x1="460" y1="425" x2="460" y2="475" stroke="#2c3e50" stroke-width="3" marker-end="url(#arrowBlack)"/>
+                        
+                        <!-- Step 4: Ciphertext & Header -->
+                        <circle cx="40" cy="505" r="25" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="40" y="513" text-anchor="middle" fill="white" font-size="18" font-weight="bold">4</text>
+                        
+                        <!-- Ciphertext -->
+                        <rect x="200" y="475" width="220" height="60" fill="#e74c3c" stroke="#c0392b" stroke-width="3" rx="8"/>
+                        <text x="310" y="503" text-anchor="middle" fill="white" font-size="15" font-weight="bold">Ciphertext</text>
+                        <text x="310" y="522" text-anchor="middle" fill="white" font-size="11">(encrypted payload)</text>
+                        
+                        <!-- Header -->
+                        <rect x="500" y="475" width="280" height="60" fill="#34495e" stroke="#2c3e50" stroke-width="3" rx="8"/>
+                        <text x="640" y="497" text-anchor="middle" fill="white" font-size="14" font-weight="bold">Build Header (23 bytes)</text>
+                        <text x="640" y="515" text-anchor="middle" fill="white" font-size="11">Opcode + ID + Round + Dir + IV</text>
+                        <text x="640" y="530" text-anchor="middle" fill="white" font-size="10">(includes the IV from step 3)</text>
+                        
+                        <!-- Arrows to HMAC -->
+                        <line x1="310" y1="535" x2="400" y2="595" stroke="#2c3e50" stroke-width="2" marker-end="url(#arrowBlack)"/>
+                        <line x1="640" y1="535" x2="520" y2="595" stroke="#2c3e50" stroke-width="2" marker-end="url(#arrowBlack)"/>
+                        
+                        <!-- Step 5: HMAC -->
+                        <circle cx="40" cy="630" r="25" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="40" y="638" text-anchor="middle" fill="white" font-size="18" font-weight="bold">5</text>
+                        
+                        <!-- MAC Key -->
+                        <rect x="720" y="570" width="180" height="50" fill="#9b59b6" stroke="#8e44ad" stroke-width="2" rx="5"/>
+                        <text x="810" y="590" text-anchor="middle" fill="white" font-size="13" font-weight="bold">MAC Key</text>
+                        <text x="810" y="608" text-anchor="middle" fill="white" font-size="11">32 bytes</text>
+                        
+                        <!-- Arrow from MAC key -->
+                        <line x1="720" y1="595" x2="620" y2="615" stroke="#2c3e50" stroke-width="2" marker-end="url(#arrowBlack)"/>
+                        
+                        <!-- HMAC Computation -->
+                        <rect x="300" y="595" width="320" height="70" fill="#e67e22" stroke="#d35400" stroke-width="4" rx="8"/>
+                        <text x="460" y="623" text-anchor="middle" fill="white" font-size="18" font-weight="bold">HMAC-SHA256</text>
+                        <text x="460" y="645" text-anchor="middle" fill="white" font-size="13">MAC = HMAC(Key, Header || Ciphertext)</text>
+                        
+                        <!-- Arrow down -->
+                        <line x1="460" y1="665" x2="460" y2="705" stroke="#2c3e50" stroke-width="3" marker-end="url(#arrowBlack)"/>
+                        
+                        <!-- Step 6: Final Message -->
+                        <circle cx="40" cy="740" r="25" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="40" y="748" text-anchor="middle" fill="white" font-size="18" font-weight="bold">6</text>
+                        
+                        <!-- Final Message -->
+                        <rect x="150" y="705" width="700" height="70" fill="#2c3e50" stroke="#34495e" stroke-width="4" rx="8"/>
+                        <text x="500" y="728" text-anchor="middle" fill="white" font-size="16" font-weight="bold">Complete Encrypted Message</text>
+                        
+                        <rect x="170" y="740" width="150" height="25" fill="#34495e" stroke="#95a5a6" stroke-width="1" rx="3"/>
+                        <text x="245" y="757" text-anchor="middle" fill="white" font-size="11" font-weight="bold">Header (23)</text>
+                        
+                        <rect x="335" y="740" width="280" height="25" fill="#e74c3c" stroke="#c0392b" stroke-width="1" rx="3"/>
+                        <text x="475" y="757" text-anchor="middle" fill="white" font-size="11" font-weight="bold">Ciphertext (variable)</text>
+                        
+                        <rect x="630" y="740" width="200" height="25" fill="#e67e22" stroke="#d35400" stroke-width="1" rx="3"/>
+                        <text x="730" y="757" text-anchor="middle" fill="white" font-size="11" font-weight="bold">HMAC (32)</text>
+                    </svg>
+                    
+                    <div class="description">
+                        <strong>Encryption Process:</strong> The sender takes plaintext, applies PKCS#7 padding, generates a random IV, 
+                        encrypts using AES-128-CBC with the current encryption key, builds a header containing metadata and IV, 
+                        computes HMAC-SHA256 over header and ciphertext using the MAC key, and assembles the complete message.
+                    </div>
+                </div>
+                
+                <!-- Decryption Diagram -->
+                <div class="diagram-container">
+                    <h3 class="diagram-title">Message Decryption Process (Receiver)</h3>
+                    <svg viewBox="0 0 1000 900" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Step 1: Received Message -->
+                        <circle cx="40" cy="75" r="25" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="40" y="83" text-anchor="middle" fill="white" font-size="18" font-weight="bold">1</text>
+                        
+                        <rect x="150" y="30" width="700" height="90" fill="#2c3e50" stroke="#34495e" stroke-width="4" rx="8"/>
+                        <text x="500" y="58" text-anchor="middle" fill="white" font-size="16" font-weight="bold">Received Encrypted Message</text>
+                        
+                        <rect x="170" y="70" width="150" height="38" fill="#34495e" stroke="#95a5a6" stroke-width="2" rx="3"/>
+                        <text x="245" y="93" text-anchor="middle" fill="white" font-size="11" font-weight="bold">Header (23)</text>
+                        
+                        <rect x="335" y="70" width="280" height="38" fill="#e74c3c" stroke="#c0392b" stroke-width="2" rx="3"/>
+                        <text x="475" y="93" text-anchor="middle" fill="white" font-size="11" font-weight="bold">Ciphertext (variable)</text>
+                        
+                        <rect x="630" y="70" width="200" height="38" fill="#e67e22" stroke="#d35400" stroke-width="2" rx="3"/>
+                        <text x="730" y="93" text-anchor="middle" fill="white" font-size="11" font-weight="bold">HMAC (32)</text>
+                        
+                        <!-- Arrow down to parse -->
+                        <line x1="500" y1="120" x2="500" y2="170" stroke="#2c3e50" stroke-width="3" marker-end="url(#arrowBlack)"/>
+                        
+                        <!-- Step 2: Parse Components -->
+                        <circle cx="40" cy="210" r="25" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="40" y="218" text-anchor="middle" fill="white" font-size="18" font-weight="bold">2</text>
+                        
+                        <rect x="120" y="170" width="180" height="80" fill="#34495e" stroke="#2c3e50" stroke-width="3" rx="8"/>
+                        <text x="210" y="195" text-anchor="middle" fill="white" font-size="14" font-weight="bold">Header</text>
+                        <text x="210" y="215" text-anchor="middle" fill="white" font-size="11">Extract: Opcode,</text>
+                        <text x="210" y="232" text-anchor="middle" fill="white" font-size="11">Round, Direction, IV</text>
+                        
+                        <rect x="340" y="170" width="160" height="80" fill="#e74c3c" stroke="#c0392b" stroke-width="3" rx="8"/>
+                        <text x="420" y="205" text-anchor="middle" fill="white" font-size="14" font-weight="bold">Ciphertext</text>
+                        <text x="420" y="228" text-anchor="middle" fill="white" font-size="11">Encrypted data</text>
+                        
+                        <rect x="540" y="170" width="160" height="80" fill="#e67e22" stroke="#d35400" stroke-width="3" rx="8"/>
+                        <text x="620" y="205" text-anchor="middle" fill="white" font-size="14" font-weight="bold">Received MAC</text>
+                        <text x="620" y="228" text-anchor="middle" fill="white" font-size="11">32 bytes</text>
+                        
+                        <!-- Step 3: Compute Expected HMAC -->
+                        <circle cx="40" cy="330" r="25" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="40" y="338" text-anchor="middle" fill="white" font-size="18" font-weight="bold">3</text>
+                        
+                        <!-- Arrows to HMAC computation -->
+                        <line x1="210" y1="250" x2="280" y2="295" stroke="#2c3e50" stroke-width="2" marker-end="url(#arrowBlack)"/>
+                        <line x1="420" y1="250" x2="380" y2="295" stroke="#2c3e50" stroke-width="2" marker-end="url(#arrowBlack)"/>
+                        
+                        <!-- MAC Key -->
+                        <rect x="730" y="270" width="180" height="60" fill="#9b59b6" stroke="#8e44ad" stroke-width="3" rx="8"/>
+                        <text x="820" y="295" text-anchor="middle" fill="white" font-size="14" font-weight="bold">MAC Key</text>
+                        <text x="820" y="315" text-anchor="middle" fill="white" font-size="11">32 bytes</text>
+                        
+                        <!-- Arrow from MAC key -->
+                        <line x1="730" y1="300" x2="530" y2="315" stroke="#2c3e50" stroke-width="2" marker-end="url(#arrowBlack)"/>
+                        
+                        <!-- Compute Expected HMAC -->
+                        <rect x="180" y="295" width="350" height="70" fill="#e67e22" stroke="#d35400" stroke-width="4" rx="8"/>
+                        <text x="355" y="323" text-anchor="middle" fill="white" font-size="16" font-weight="bold">Compute Expected HMAC</text>
+                        <text x="355" y="345" text-anchor="middle" fill="white" font-size="12">Expected_MAC = HMAC(Key, Header || Ciphertext)</text>
+                        
+                        <!-- Step 4: Compare MACs -->
+                        <circle cx="40" cy="440" r="25" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="40" y="448" text-anchor="middle" fill="white" font-size="18" font-weight="bold">4</text>
+                        
+                        <!-- Arrow down -->
+                        <line x1="355" y1="365" x2="355" y2="405" stroke="#2c3e50" stroke-width="3" marker-end="url(#arrowBlack)"/>
+                        
+                        <!-- Arrow from received MAC -->
+                        <line x1="620" y1="250" x2="520" y2="425" stroke="#2c3e50" stroke-width="2" marker-end="url(#arrowBlack)"/>
+                        
+                        <!-- Compare MACs Box -->
+                        <rect x="180" y="405" width="340" height="60" fill="#f39c12" stroke="#e67e22" stroke-width="4" rx="8"/>
+                        <text x="350" y="430" text-anchor="middle" fill="white" font-size="15" font-weight="bold">Compare MACs</text>
+                        <text x="350" y="450" text-anchor="middle" fill="white" font-size="12">constant_time_compare(Expected, Received)</text>
+                        
+                        <!-- Decision Diamond -->
+                        <path d="M 350 465 L 410 520 L 350 575 L 290 520 Z" fill="#e74c3c" stroke="#c0392b" stroke-width="4"/>
+                        <text x="350" y="528" text-anchor="middle" fill="white" font-size="14" font-weight="bold">Match?</text>
+                        
+                        <!-- NO path (right) -->
+                        <line x1="410" y1="520" x2="720" y2="520" stroke="#e74c3c" stroke-width="4" marker-end="url(#arrowRed2)"/>
+                        <text x="540" y="510" text-anchor="middle" fill="#e74c3c" font-size="14" font-weight="bold">NO</text>
+                        
+                        <rect x="720" y="490" width="200" height="60" fill="#e74c3c" stroke="#c0392b" stroke-width="4" rx="8"/>
+                        <text x="820" y="515" text-anchor="middle" fill="white" font-size="16" font-weight="bold">TERMINATE</text>
+                        <text x="820" y="535" text-anchor="middle" fill="white" font-size="12">Session ended</text>
+                        
+                        <!-- YES path (down) -->
+                        <line x1="350" y1="575" x2="350" y2="625" stroke="#27ae60" stroke-width="4" marker-end="url(#arrowGreen)"/>
+                        <text x="380" y="610" text-anchor="start" fill="#27ae60" font-size="14" font-weight="bold">YES</text>
+                        
+                        <!-- Step 5: AES Decryption -->
+                        <circle cx="40" cy="690" r="25" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="40" y="698" text-anchor="middle" fill="white" font-size="18" font-weight="bold">5</text>
+                        
+                        <!-- Inputs to decryption -->
+                        <rect x="100" y="625" width="160" height="50" fill="#3498db" stroke="#2980b9" stroke-width="2" rx="5"/>
+                        <text x="180" y="645" text-anchor="middle" fill="white" font-size="12" font-weight="bold">Encryption Key</text>
+                        <text x="180" y="663" text-anchor="middle" fill="white" font-size="10">16 bytes</text>
+                        
+                        <rect x="290" y="625" width="160" height="50" fill="#9b59b6" stroke="#8e44ad" stroke-width="2" rx="5"/>
+                        <text x="370" y="645" text-anchor="middle" fill="white" font-size="12" font-weight="bold">IV from Header</text>
+                        <text x="370" y="663" text-anchor="middle" fill="white" font-size="10">16 bytes</text>
+                        
+                        <rect x="480" y="625" width="160" height="50" fill="#e74c3c" stroke="#c0392b" stroke-width="2" rx="5"/>
+                        <text x="560" y="645" text-anchor="middle" fill="white" font-size="12" font-weight="bold">Ciphertext</text>
+                        <text x="560" y="663" text-anchor="middle" fill="white" font-size="10">From message</text>
+                        
+                        <!-- Arrows to AES -->
+                        <line x1="180" y1="675" x2="280" y2="705" stroke="#2c3e50" stroke-width="2" marker-end="url(#arrowBlack)"/>
+                        <line x1="370" y1="675" x2="370" y2="705" stroke="#2c3e50" stroke-width="2" marker-end="url(#arrowBlack)"/>
+                        <line x1="560" y1="675" x2="460" y2="705" stroke="#2c3e50" stroke-width="2" marker-end="url(#arrowBlack)"/>
+                        
+                        <!-- AES Decryption -->
+                        <rect x="220" y="705" width="300" height="70" fill="#27ae60" stroke="#229954" stroke-width="4" rx="8"/>
+                        <text x="370" y="733" text-anchor="middle" fill="white" font-size="16" font-weight="bold">AES-128-CBC Decrypt</text>
+                        <text x="370" y="755" text-anchor="middle" fill="white" font-size="12">Padded = AES_Decrypt(Key, IV, Ciphertext)</text>
+                        
+                        <!-- Arrow down -->
+                        <line x1="370" y1="775" x2="370" y2="805" stroke="#2c3e50" stroke-width="3" marker-end="url(#arrowBlack)"/>
+                        
+                        <!-- Step 6: Remove Padding -->
+                        <circle cx="40" cy="835" r="25" fill="#3498db" stroke="#2980b9" stroke-width="2"/>
+                        <text x="40" y="843" text-anchor="middle" fill="white" font-size="18" font-weight="bold">6</text>
+                        
+                        <rect x="220" y="805" width="300" height="60" fill="#f39c12" stroke="#e67e22" stroke-width="3" rx="8"/>
+                        <text x="370" y="830" text-anchor="middle" fill="white" font-size="15" font-weight="bold">Remove PKCS#7 Padding</text>
+                        <text x="370" y="850" text-anchor="middle" fill="white" font-size="11">Validate and strip padding</text>
+                        
+                        <!-- Arrow down to plaintext -->
+                        <line x1="370" y1="865" x2="500" y2="865" stroke="#2c3e50" stroke-width="3" marker-end="url(#arrowBlack)"/>
+                        
+                        <!-- Final Plaintext -->
+                        <rect x="500" y="815" width="300" height="60" fill="#ecf0f1" stroke="#95a5a6" stroke-width="3" rx="8"/>
+                        <text x="650" y="840" text-anchor="middle" fill="#2c3e50" font-size="16" font-weight="bold">Plaintext Message</text>
+                        <text x="650" y="860" text-anchor="middle" fill="#7f8c8d" font-size="12">Decrypted & Verified!</text>
+                    </svg>
+                    
+                    <div class="defense">
+                        <strong>Decryption Process:</strong> The receiver parses the message into header, ciphertext, and MAC. 
+                        It computes the expected HMAC using the MAC key and compares it with the received MAC using constant-time 
+                        comparison. If they match, it proceeds to decrypt the ciphertext using AES-128-CBC with the encryption key 
+                        and IV from the header, then removes PKCS#7 padding to recover the plaintext. Any failure (HMAC mismatch, 
+                        decryption error, invalid padding) causes immediate session termination.
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Attack 1: REPLAY -->
+            <div id="replay" class="section">
+                <h2 class="section-title">Attack 1: REPLAY <span class="attack-status status-fail">DETECTED & BLOCKED</span></h2>
+                <div class="diagram-container">
+                    <h3 class="diagram-title">Replay Attack Flow</h3>
+                    <svg viewBox="0 0 1200 600" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Timeline -->
+                        <line x1="200" y1="50" x2="200" y2="550" stroke="#34495e" stroke-width="2"/>
+                        <line x1="600" y1="50" x2="600" y2="550" stroke="#34495e" stroke-width="2"/>
+                        <line x1="1000" y1="50" x2="1000" y2="550" stroke="#34495e" stroke-width="2"/>
+                        
+                        <!-- Headers -->
+                        <text x="200" y="35" text-anchor="middle" fill="#3498db" font-size="16" font-weight="bold">Client</text>
+                        <text x="600" y="35" text-anchor="middle" fill="#e74c3c" font-size="16" font-weight="bold">MITM Proxy</text>
+                        <text x="1000" y="35" text-anchor="middle" fill="#27ae60" font-size="16" font-weight="bold">Server</text>
+                        
+                        <!-- Normal message -->
+                        <text x="100" y="100" text-anchor="start" fill="#2c3e50" font-size="13" font-weight="bold">1. Normal Flow:</text>
+                        
+                        <line x1="200" y1="120" x2="600" y2="140" stroke="#3498db" stroke-width="2" marker-end="url(#arrow)"/>
+                        <rect x="340" y="115" width="120" height="30" fill="#d6eaf8" stroke="#3498db" stroke-width="1" rx="3"/>
+                        <text x="400" y="135" text-anchor="middle" font-size="11">Msg_R (Round=R)</text>
+                        
+                        <line x1="600" y1="160" x2="1000" y2="180" stroke="#3498db" stroke-width="2" marker-end="url(#arrow)"/>
+                        <rect x="740" y="155" width="120" height="30" fill="#d6eaf8" stroke="#3498db" stroke-width="1" rx="3"/>
+                        <text x="800" y="175" text-anchor="middle" font-size="11">Msg_R (Round=R)</text>
+                        
+                        <rect x="1010" y="190" width="180" height="60" fill="#d5f4e6" stroke="#27ae60" stroke-width="2" rx="5"/>
+                        <text x="1100" y="210" text-anchor="middle" fill="#27ae60" font-size="11" font-weight="bold">Round Match</text>
+                        <text x="1100" y="228" text-anchor="middle" fill="#27ae60" font-size="11">Expected: R, Got: R</text>
+                        <text x="1100" y="246" text-anchor="middle" fill="#27ae60" font-size="11">ACCEPT, R-&gt;R+1</text>
+                        
+                        <!-- Capture -->
+                        <rect x="610" y="200" width="180" height="40" fill="#fff3cd" stroke="#ffc107" stroke-width="2" rx="5"/>
+                        <text x="700" y="220" text-anchor="middle" fill="#f39c12" font-size="12" font-weight="bold">Capture Msg_R</text>
+                        <text x="700" y="235" text-anchor="middle" fill="#f39c12" font-size="10">(Store for replay)</text>
+                        
+                        <!-- Replay attack -->
+                        <text x="100" y="300" text-anchor="start" fill="#e74c3c" font-size="13" font-weight="bold">2. Replay Attack:</text>
+                        
+                        <line x1="200" y1="320" x2="600" y2="340" stroke="#3498db" stroke-width="2" marker-end="url(#arrow)"/>
+                        <rect x="330" y="315" width="140" height="30" fill="#d6eaf8" stroke="#3498db" stroke-width="1" rx="3"/>
+                        <text x="400" y="335" text-anchor="middle" font-size="11">Msg_{R+1} (Round=R+1)</text>
+                        
+                        <line x1="600" y1="360" x2="1000" y2="380" stroke="#3498db" stroke-width="2" marker-end="url(#arrow)"/>
+                        <text x="800" y="365" text-anchor="middle" fill="#e74c3c" font-size="11" font-weight="bold">Forward current</text>
+                        
+                        <line x1="600" y1="400" x2="1000" y2="420" stroke="#e74c3c" stroke-width="3" stroke-dasharray="5,5" marker-end="url(#arrowRed2)"/>
+                        <rect x="720" y="395" width="160" height="30" fill="#fadbd8" stroke="#e74c3c" stroke-width="2" rx="3"/>
+                        <text x="800" y="415" text-anchor="middle" fill="#e74c3c" font-size="11" font-weight="bold">REPLAY Msg_R</text>
+                        
+                        <rect x="1010" y="430" width="180" height="80" fill="#fadbd8" stroke="#e74c3c" stroke-width="3" rx="5"/>
+                        <text x="1100" y="455" text-anchor="middle" fill="#e74c3c" font-size="12" font-weight="bold">Round Mismatch!</text>
+                        <text x="1100" y="475" text-anchor="middle" fill="#c0392b" font-size="11">Expected: R+1</text>
+                        <text x="1100" y="493" text-anchor="middle" fill="#c0392b" font-size="11">Got: R (old round)</text>
+                        <text x="1100" y="511" text-anchor="middle" fill="#e74c3c" font-size="11" font-weight="bold">TERMINATE SESSION</text>
+                    </svg>
+                    
+                    <div class="description">
+                        <strong>Attack Mechanism:</strong> The attacker captures a legitimate message (Msg_R) and later replays it. 
+                        The proxy forwards both the current message and the captured old message.
+                    </div>
+                    
+                    <div class="defense">
+                        <strong>Defense:</strong> The server maintains a round counter that increments with each message. When the replayed 
+                        message arrives with round=R, but the server expects round=R+1, the round mismatch is detected immediately and the 
+                        session is terminated. Each message can only be accepted once.
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Attack 2: MODIFY -->
+            <div id="modify" class="section">
+                <h2 class="section-title">Attack 2: MODIFY <span class="attack-status status-fail">DETECTED & BLOCKED</span></h2>
+                <div class="diagram-container">
+                    <h3 class="diagram-title">Ciphertext Modification Attack</h3>
+                    <svg viewBox="0 0 1200 650" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Timeline -->
+                        <line x1="200" y1="50" x2="200" y2="600" stroke="#34495e" stroke-width="2"/>
+                        <line x1="600" y1="50" x2="600" y2="600" stroke="#34495e" stroke-width="2"/>
+                        <line x1="1000" y1="50" x2="1000" y2="600" stroke="#34495e" stroke-width="2"/>
+                        
+                        <!-- Headers -->
+                        <text x="200" y="35" text-anchor="middle" fill="#3498db" font-size="16" font-weight="bold">Client</text>
+                        <text x="600" y="35" text-anchor="middle" fill="#e74c3c" font-size="16" font-weight="bold">MITM Proxy</text>
+                        <text x="1000" y="35" text-anchor="middle" fill="#27ae60" font-size="16" font-weight="bold">Server</text>
+                        
+                        <!-- Original message structure -->
+                        <text x="100" y="100" text-anchor="start" fill="#2c3e50" font-size="13" font-weight="bold">1. Original Message:</text>
+                        
+                        <line x1="200" y1="120" x2="600" y2="140" stroke="#3498db" stroke-width="2" marker-end="url(#arrow)"/>
+                        
+                        <rect x="300" y="160" width="600" height="100" fill="#ecf0f1" stroke="#95a5a6" stroke-width="2" rx="5"/>
+                        <text x="600" y="185" text-anchor="middle" fill="#2c3e50" font-size="14" font-weight="bold">Original Message Structure</text>
+                        
+                        <rect x="320" y="200" width="100" height="40" fill="#3498db" stroke="#2980b9" stroke-width="2" rx="3"/>
+                        <text x="370" y="225" text-anchor="middle" fill="white" font-size="11" font-weight="bold">Header</text>
+                        
+                        <rect x="440" y="200" width="180" height="40" fill="#27ae60" stroke="#229954" stroke-width="2" rx="3"/>
+                        <text x="530" y="225" text-anchor="middle" fill="white" font-size="11" font-weight="bold">Ciphertext</text>
+                        
+                        <rect x="640" y="200" width="240" height="40" fill="#9b59b6" stroke="#8e44ad" stroke-width="2" rx="3"/>
+                        <text x="760" y="220" text-anchor="middle" fill="white" font-size="11" font-weight="bold">HMAC (32 bytes)</text>
+                        <text x="760" y="235" text-anchor="middle" fill="white" font-size="9">= HMAC(Key, Header || Ciphertext)</text>
+                        
+                        <!-- Modification -->
+                        <text x="100" y="290" text-anchor="start" fill="#e74c3c" font-size="13" font-weight="bold">2. Attacker Modifies:</text>
+                        
+                        <rect x="610" y="310" width="180" height="60" fill="#fff3cd" stroke="#ffc107" stroke-width="2" rx="5"/>
+                        <text x="700" y="330" text-anchor="middle" fill="#f39c12" font-size="12" font-weight="bold">Flip bit at offset 40</text>
+                        <text x="700" y="350" text-anchor="middle" fill="#f39c12" font-size="10">Ciphertext[40] ^= 0x01</text>
+                        <text x="700" y="365" text-anchor="middle" fill="#f39c12" font-size="10">(MAC unchanged)</text>
+                        
+                        <!-- Modified message -->
+                        <rect x="300" y="390" width="600" height="100" fill="#fadbd8" stroke="#e74c3c" stroke-width="2" rx="5"/>
+                        <text x="600" y="415" text-anchor="middle" fill="#e74c3c" font-size="14" font-weight="bold">Modified Message</text>
+                        
+                        <rect x="320" y="430" width="100" height="40" fill="#3498db" stroke="#2980b9" stroke-width="2" rx="3"/>
+                        <text x="370" y="455" text-anchor="middle" fill="white" font-size="11" font-weight="bold">Header</text>
+                        
+                        <rect x="440" y="430" width="180" height="40" fill="#e74c3c" stroke="#c0392b" stroke-width="2" rx="3"/>
+                        <text x="530" y="455" text-anchor="middle" fill="white" font-size="11" font-weight="bold">Ciphertext'</text>
+                        
+                        <rect x="640" y="430" width="240" height="40" fill="#9b59b6" stroke="#8e44ad" stroke-width="2" rx="3"/>
+                        <text x="760" y="455" text-anchor="middle" fill="white" font-size="11" font-weight="bold">Original HMAC</text>
+                        
+                        <!-- Server verification -->
+                        <line x1="600" y1="510" x2="1000" y2="530" stroke="#e74c3c" stroke-width="3" marker-end="url(#arrowRed2)"/>
+                        
+                        <rect x="1010" y="540" width="180" height="80" fill="#fadbd8" stroke="#e74c3c" stroke-width="3" rx="5"/>
+                        <text x="1100" y="560" text-anchor="middle" fill="#e74c3c" font-size="12" font-weight="bold">HMAC Verification Failed!</text>
+                        <text x="1100" y="580" text-anchor="middle" fill="#c0392b" font-size="10">Computed: HMAC(Key, Header || Ciphertext')</text>
+                        <text x="1100" y="598" text-anchor="middle" fill="#c0392b" font-size="10">Received: Original HMAC</text>
+                        <text x="1100" y="616" text-anchor="middle" fill="#e74c3c" font-size="11" font-weight="bold">TERMINATE SESSION</text>
+                    </svg>
+                    
+                    <div class="description">
+                        <strong>Attack Mechanism:</strong> The attacker modifies the ciphertext by flipping one or more bits (default: byte at offset 40). 
+                        The HMAC remains unchanged since the attacker cannot forge a valid HMAC without knowing the MAC key.
+                    </div>
+                    
+                    <div class="defense">
+                        <strong>Defense:</strong> The server computes HMAC over the received header and modified ciphertext. This computed HMAC 
+                        differs from the original HMAC (which was computed over unmodified ciphertext). The HMAC mismatch is detected using 
+                        constant-time comparison, and the session is immediately terminated before any decryption occurs.
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Attack 3: DROP -->
+            <div id="drop" class="section">
+                <h2 class="section-title">Attack 3: DROP <span class="attack-status status-fail">DETECTED & BLOCKED</span></h2>
+                <div class="diagram-container">
+                    <h3 class="diagram-title">Packet Drop Attack</h3>
+                    <svg viewBox="0 0 1200 650" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Timeline -->
+                        <line x1="200" y1="50" x2="200" y2="600" stroke="#34495e" stroke-width="2"/>
+                        <line x1="600" y1="50" x2="600" y2="600" stroke="#34495e" stroke-width="2"/>
+                        <line x1="1000" y1="50" x2="1000" y2="600" stroke="#34495e" stroke-width="2"/>
+                        
+                        <!-- Headers -->
+                        <text x="200" y="35" text-anchor="middle" fill="#3498db" font-size="16" font-weight="bold">Client</text>
+                        <text x="600" y="35" text-anchor="middle" fill="#e74c3c" font-size="16" font-weight="bold">MITM Proxy</text>
+                        <text x="1000" y="35" text-anchor="middle" fill="#27ae60" font-size="16" font-weight="bold">Server (Round=0)</text>
+                        
+                        <!-- Message 0 -->
+                        <text x="100" y="100" text-anchor="start" fill="#27ae60" font-size="13" font-weight="bold">Message 0:</text>
+                        <line x1="200" y1="120" x2="600" y2="140" stroke="#3498db" stroke-width="2" marker-end="url(#arrow)"/>
+                        <line x1="600" y1="160" x2="1000" y2="180" stroke="#3498db" stroke-width="2" marker-end="url(#arrow)"/>
+                        <rect x="340" y="115" width="120" height="30" fill="#d5f4e6" stroke="#27ae60" stroke-width="1" rx="3"/>
+                        <text x="400" y="135" text-anchor="middle" font-size="11">Msg_0 (Round=0)</text>
+                        
+                        <rect x="1010" y="190" width="180" height="50" fill="#d5f4e6" stroke="#27ae60" stroke-width="2" rx="5"/>
+                        <text x="1100" y="215" text-anchor="middle" fill="#27ae60" font-size="11" font-weight="bold">ACCEPT</text>
+                        <text x="1100" y="233" text-anchor="middle" fill="#27ae60" font-size="10">Round: 0-&gt;1</text>
+                        
+                        <!-- Message 1 - DROPPED -->
+                        <text x="100" y="280" text-anchor="start" fill="#e74c3c" font-size="13" font-weight="bold">Message 1:</text>
+                        <line x1="200" y1="300" x2="600" y2="320" stroke="#3498db" stroke-width="2" marker-end="url(#arrow)"/>
+                        <rect x="340" y="295" width="120" height="30" fill="#d6eaf8" stroke="#3498db" stroke-width="1" rx="3"/>
+                        <text x="400" y="315" text-anchor="middle" font-size="11">Msg_1 (Round=1)</text>
+                        
+                        <!-- Drop symbol -->
+                        <circle cx="600" cy="360" r="40" fill="#e74c3c" stroke="#c0392b" stroke-width="3"/>
+                        <line x1="580" y1="340" x2="620" y2="380" stroke="white" stroke-width="4"/>
+                        <line x1="620" y1="340" x2="580" y2="380" stroke="white" stroke-width="4"/>
+                        <text x="600" y="420" text-anchor="middle" fill="#e74c3c" font-size="13" font-weight="bold">DROPPED!</text>
+                        <text x="600" y="438" text-anchor="middle" fill="#e74c3c" font-size="10">(Not forwarded to server)</text>
+                        
+                        <!-- Message 2 -->
+                        <text x="100" y="480" text-anchor="start" fill="#2c3e50" font-size="13" font-weight="bold">Message 2:</text>
+                        <line x1="200" y1="500" x2="600" y2="520" stroke="#3498db" stroke-width="2" marker-end="url(#arrow)"/>
+                        <line x1="600" y1="540" x2="1000" y2="560" stroke="#3498db" stroke-width="2" marker-end="url(#arrow)"/>
+                        <rect x="340" y="495" width="120" height="30" fill="#d6eaf8" stroke="#3498db" stroke-width="1" rx="3"/>
+                        <text x="400" y="515" text-anchor="middle" font-size="11">Msg_2 (Round=2)</text>
+                        
+                        <rect x="1010" y="570" width="180" height="60" fill="#fadbd8" stroke="#e74c3c" stroke-width="3" rx="5"/>
+                        <text x="1100" y="590" text-anchor="middle" fill="#e74c3c" font-size="12" font-weight="bold">Round Mismatch!</text>
+                        <text x="1100" y="608" text-anchor="middle" fill="#c0392b" font-size="10">Expected: 1, Got: 2</text>
+                        <text x="1100" y="626" text-anchor="middle" fill="#e74c3c" font-size="11" font-weight="bold">TERMINATE</text>
+                    </svg>
+                    
+                    <div class="description">
+                        <strong>Attack Mechanism:</strong> The attacker selectively drops messages in transit. Handshake messages 
+                        (CLIENT_HELLO, SERVER_CHALLENGE) are allowed through, but data messages can be dropped according to the 
+                        configured drop rate (e.g., drop every Nth message).
+                    </div>
+                    
+                    <div class="defense">
+                        <strong>Defense:</strong> The protocol uses strict sequential round numbering. When Msg_1 is dropped, the server 
+                        never receives it and remains at round 1. When Msg_2 arrives with round=2, the server detects the gap 
+                        (expected 1, got 2) and immediately terminates the session. No recovery mechanism exists, ensuring session 
+                        integrity.
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Attack 4: REORDER -->
+            <div id="reorder" class="section">
+                <h2 class="section-title">Attack 4: REORDER <span class="attack-status status-fail">DETECTED & BLOCKED</span></h2>
+                <div class="diagram-container">
+                    <h3 class="diagram-title">Message Reordering Attack</h3>
+                    <svg viewBox="0 0 1200 700" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Timeline -->
+                        <line x1="200" y1="50" x2="200" y2="650" stroke="#34495e" stroke-width="2"/>
+                        <line x1="600" y1="50" x2="600" y2="650" stroke="#34495e" stroke-width="2"/>
+                        <line x1="1000" y1="50" x2="1000" y2="650" stroke="#34495e" stroke-width="2"/>
+                        
+                        <!-- Headers -->
+                        <text x="200" y="35" text-anchor="middle" fill="#3498db" font-size="16" font-weight="bold">Client</text>
+                        <text x="600" y="35" text-anchor="middle" fill="#e74c3c" font-size="16" font-weight="bold">MITM Proxy</text>
+                        <text x="1000" y="35" text-anchor="middle" fill="#27ae60" font-size="16" font-weight="bold">Server (Round=0)</text>
+                        
+                        <!-- Normal flow - Msg_0 -->
+                        <text x="100" y="100" text-anchor="start" fill="#27ae60" font-size="13" font-weight="bold">Setup (Handshake):</text>
+                        <line x1="200" y1="120" x2="600" y2="140" stroke="#3498db" stroke-width="2" marker-end="url(#arrow)"/>
+                        <line x1="600" y1="160" x2="1000" y2="180" stroke="#3498db" stroke-width="2" marker-end="url(#arrow)"/>
+                        <text x="400" y="128" text-anchor="middle" font-size="11">Handshake</text>
+                        <text x="800" y="168" text-anchor="middle" font-size="11">Pass through</text>
+                        
+                        <rect x="1010" y="190" width="180" height="40" fill="#d5f4e6" stroke="#27ae60" stroke-width="2" rx="5"/>
+                        <text x="1100" y="215" text-anchor="middle" fill="#27ae60" font-size="11" font-weight="bold">Handshake OK, R=1</text>
+                        
+                        <!-- Buffering phase -->
+                        <text x="100" y="270" text-anchor="start" fill="#f39c12" font-size="13" font-weight="bold">Buffering Phase:</text>
+                        
+                        <line x1="200" y1="290" x2="600" y2="310" stroke="#3498db" stroke-width="2" marker-end="url(#arrow)"/>
+                        <rect x="340" y="285" width="120" height="30" fill="#d6eaf8" stroke="#3498db" stroke-width="1" rx="3"/>
+                        <text x="400" y="305" text-anchor="middle" font-size="11">Msg_1 (Round=1)</text>
+                        
+                        <rect x="610" y="320" width="180" height="35" fill="#fff3cd" stroke="#ffc107" stroke-width="2" rx="5"/>
+                        <text x="700" y="343" text-anchor="middle" fill="#f39c12" font-size="11" font-weight="bold">Buffer[0] = Msg_1</text>
+                        
+                        <line x1="200" y1="375" x2="600" y2="395" stroke="#3498db" stroke-width="2" marker-end="url(#arrow)"/>
+                        <rect x="340" y="370" width="120" height="30" fill="#d6eaf8" stroke="#3498db" stroke-width="1" rx="3"/>
+                        <text x="400" y="390" text-anchor="middle" font-size="11">Msg_2 (Round=2)</text>
+                        
+                        <rect x="610" y="405" width="180" height="35" fill="#fff3cd" stroke="#ffc107" stroke-width="2" rx="5"/>
+                        <text x="700" y="428" text-anchor="middle" fill="#f39c12" font-size="11" font-weight="bold">Buffer[1] = Msg_2</text>
+                        
+                        <!-- Flush reversed -->
+                        <text x="100" y="480" text-anchor="start" fill="#e74c3c" font-size="13" font-weight="bold">Flush Reversed:</text>
+                        
+                        <rect x="610" y="495" width="180" height="50" fill="#fadbd8" stroke="#e74c3c" stroke-width="2" rx="5"/>
+                        <text x="700" y="515" text-anchor="middle" fill="#e74c3c" font-size="12" font-weight="bold">Reverse Buffer</text>
+                        <text x="700" y="533" text-anchor="middle" fill="#e74c3c" font-size="10">[Msg_2, Msg_1]</text>
+                        
+                        <!-- Send Msg_2 first -->
+                        <line x1="600" y1="560" x2="1000" y2="580" stroke="#e74c3c" stroke-width="3" stroke-dasharray="5,5" marker-end="url(#arrowRed2)"/>
+                        <rect x="730" y="555" width="140" height="30" fill="#fadbd8" stroke="#e74c3c" stroke-width="1" rx="3"/>
+                        <text x="800" y="575" text-anchor="middle" fill="#e74c3c" font-size="11" font-weight="bold">Msg_2 FIRST (Round=2)</text>
+                        
+                        <rect x="1010" y="590" width="180" height="60" fill="#fadbd8" stroke="#e74c3c" stroke-width="3" rx="5"/>
+                        <text x="1100" y="610" text-anchor="middle" fill="#e74c3c" font-size="12" font-weight="bold">Round Mismatch!</text>
+                        <text x="1100" y="628" text-anchor="middle" fill="#c0392b" font-size="10">Expected: 1, Got: 2</text>
+                        <text x="1100" y="646" text-anchor="middle" fill="#e74c3c" font-size="11" font-weight="bold">TERMINATE</text>
+                    </svg>
+                    
+                    <div class="description">
+                        <strong>Attack Mechanism:</strong> The attacker buffers messages until reaching a window size (e.g., 2 messages), 
+                        then flushes them in reversed order. Handshake messages pass through normally to establish the connection, 
+                        but data messages are reordered.
+                    </div>
+                    
+                    <div class="defense">
+                        <strong>Defense:</strong> Sequential round numbers enforce strict message ordering. The server at round 1 expects 
+                        Msg_1 (round=1) but receives Msg_2 (round=2) first. This out-of-order delivery is immediately detected as a round 
+                        mismatch, causing session termination. Msg_1 never gets processed.
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Attack 5: STORE_FORWARD -->
+            <div id="store-forward" class="section">
+                <h2 class="section-title">Attack 5: REORDER_STORE_FORWARD <span class="attack-status status-fail">DETECTED & BLOCKED</span></h2>
+                <div class="diagram-container">
+                    <h3 class="diagram-title">Store-and-Forward Replay Attack</h3>
+                    <svg viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Timeline -->
+                        <line x1="200" y1="50" x2="200" y2="750" stroke="#34495e" stroke-width="2"/>
+                        <line x1="600" y1="50" x2="600" y2="750" stroke="#34495e" stroke-width="2"/>
+                        <line x1="1000" y1="50" x2="1000" y2="750" stroke="#34495e" stroke-width="2"/>
+                        
+                        <!-- Headers -->
+                        <text x="200" y="35" text-anchor="middle" fill="#3498db" font-size="16" font-weight="bold">Client</text>
+                        <text x="600" y="35" text-anchor="middle" fill="#e74c3c" font-size="16" font-weight="bold">MITM Proxy</text>
+                        <text x="1000" y="35" text-anchor="middle" fill="#27ae60" font-size="16" font-weight="bold">Server</text>
+                        
+                        <!-- Phase 1: Normal forwarding with storage -->
+                        <text x="100" y="90" text-anchor="start" fill="#27ae60" font-size="13" font-weight="bold">Phase 1: Forward Normally + Store Copies</text>
+                        
+                        <!-- Msg_0 -->
+                        <line x1="200" y1="120" x2="600" y2="140" stroke="#3498db" stroke-width="2" marker-end="url(#arrow)"/>
+                        <line x1="600" y1="160" x2="1000" y2="180" stroke="#27ae60" stroke-width="3" marker-end="url(#arrowGreen)"/>
+                        <rect x="340" y="115" width="120" height="30" fill="#d5f4e6" stroke="#27ae60" stroke-width="1" rx="3"/>
+                        <text x="400" y="135" text-anchor="middle" font-size="11">Msg_0 (Round=0)</text>
+                        <text x="800" y="168" text-anchor="middle" fill="#27ae60" font-size="10" font-weight="bold">Forward ✓</text>
+                        
+                        <rect x="610" y="190" width="180" height="30" fill="#fff3cd" stroke="#ffc107" stroke-width="1" rx="3"/>
+                        <text x="700" y="210" text-anchor="middle" fill="#f39c12" font-size="10">Store: Buffer[0] = Msg_0</text>
+                        
+                        <rect x="1010" y="195" width="180" height="35" fill="#d5f4e6" stroke="#27ae60" stroke-width="2" rx="5"/>
+                        <text x="1100" y="218" text-anchor="middle" fill="#27ae60" font-size="10" font-weight="bold">Accept, R: 0-&gt;1</text>
+                        
+                        <!-- Msg_1 -->
+                        <line x1="200" y1="250" x2="600" y2="270" stroke="#3498db" stroke-width="2" marker-end="url(#arrow)"/>
+                        <line x1="600" y1="290" x2="1000" y2="310" stroke="#27ae60" stroke-width="3" marker-end="url(#arrowGreen)"/>
+                        <rect x="340" y="245" width="120" height="30" fill="#d5f4e6" stroke="#27ae60" stroke-width="1" rx="3"/>
+                        <text x="400" y="265" text-anchor="middle" font-size="11">Msg_1 (Round=1)</text>
+                        <text x="800" y="298" text-anchor="middle" fill="#27ae60" font-size="10" font-weight="bold">Forward ✓</text>
+                        
+                        <rect x="610" y="320" width="180" height="30" fill="#fff3cd" stroke="#ffc107" stroke-width="1" rx="3"/>
+                        <text x="700" y="340" text-anchor="middle" fill="#f39c12" font-size="10">Store: Buffer[1] = Msg_1</text>
+                        
+                        <rect x="1010" y="325" width="180" height="35" fill="#d5f4e6" stroke="#27ae60" stroke-width="2" rx="5"/>
+                        <text x="1100" y="348" text-anchor="middle" fill="#27ae60" font-size="10" font-weight="bold">Accept, R: 1-&gt;2</text>
+                        
+                        <!-- Phase 2: Buffer full - forward + replay -->
+                        <text x="100" y="400" text-anchor="start" fill="#e74c3c" font-size="13" font-weight="bold">Phase 2: Buffer Full → Forward Current + Replay Stored (Reversed)</text>
+                        
+                        <!-- Msg_2 forward normally -->
+                        <line x1="200" y1="430" x2="600" y2="450" stroke="#3498db" stroke-width="2" marker-end="url(#arrow)"/>
+                        <line x1="600" y1="470" x2="1000" y2="490" stroke="#27ae60" stroke-width="3" marker-end="url(#arrowGreen)"/>
+                        <rect x="340" y="425" width="120" height="30" fill="#d5f4e6" stroke="#27ae60" stroke-width="1" rx="3"/>
+                        <text x="400" y="445" text-anchor="middle" font-size="11">Msg_2 (Round=2)</text>
+                        <text x="800" y="478" text-anchor="middle" fill="#27ae60" font-size="10" font-weight="bold">Forward ✓</text>
+                        
+                        <rect x="1010" y="505" width="180" height="35" fill="#d5f4e6" stroke="#27ae60" stroke-width="2" rx="5"/>
+                        <text x="1100" y="528" text-anchor="middle" fill="#27ae60" font-size="10" font-weight="bold">Accept, R: 2-&gt;3</text>
+                        
+                        <!-- Replay attacks -->
+                        <rect x="610" y="555" width="180" height="40" fill="#fadbd8" stroke="#e74c3c" stroke-width="2" rx="5"/>
+                        <text x="700" y="573" text-anchor="middle" fill="#e74c3c" font-size="11" font-weight="bold">REPLAY REVERSED</text>
+                        <text x="700" y="590" text-anchor="middle" fill="#e74c3c" font-size="9">[Msg_1, Msg_0]</text>
+                        
+                        <!-- Replay Msg_1 -->
+                        <line x1="600" y1="610" x2="1000" y2="630" stroke="#e74c3c" stroke-width="3" stroke-dasharray="5,5" marker-end="url(#arrowRed2)"/>
+                        <rect x="720" y="605" width="160" height="30" fill="#fadbd8" stroke="#e74c3c" stroke-width="1" rx="3"/>
+                        <text x="800" y="625" text-anchor="middle" fill="#e74c3c" font-size="11" font-weight="bold">Replay Msg_1 (Round=1)</text>
+                        
+                        <rect x="1010" y="640" width="180" height="60" fill="#fadbd8" stroke="#e74c3c" stroke-width="3" rx="5"/>
+                        <text x="1100" y="660" text-anchor="middle" fill="#e74c3c" font-size="12" font-weight="bold">Round Mismatch!</text>
+                        <text x="1100" y="678" text-anchor="middle" fill="#c0392b" font-size="10">Expected: 3, Got: 1</text>
+                        <text x="1100" y="696" text-anchor="middle" fill="#e74c3c" font-size="11" font-weight="bold">TERMINATE</text>
+                        
+                        <!-- Note about remaining replays -->
+                        <text x="600" y="735" text-anchor="middle" fill="#95a5a6" font-size="11" font-style="italic">(Msg_0 replay never processed - session already terminated)</text>
+                    </svg>
+                    
+                    <div class="description">
+                        <strong>Attack Mechanism:</strong> A sophisticated attack that forwards messages normally while storing copies. 
+                        This allows the client to receive proper responses. When the buffer fills, the attacker replays all stored 
+                        messages in reversed order, attempting to cause confusion or exploit replay vulnerabilities.
+                    </div>
+                    
+                    <div class="defense">
+                        <strong>Defense:</strong> The current message (Msg_2) is accepted because it has the correct round number (2). 
+                        However, when the first replay (Msg_1 with round=1) arrives, the server expects round 3 but receives round 1. 
+                        This triggers immediate session termination. The remaining replays are never processed.
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Attack 6: REFLECT -->
+            <div id="reflect" class="section">
+                <h2 class="section-title">Attack 6: REFLECT <span class="attack-status status-fail">DETECTED & BLOCKED</span></h2>
+                <div class="diagram-container">
+                    <h3 class="diagram-title">Message Reflection Attack</h3>
+                    <svg viewBox="0 0 1200 650" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Timeline -->
+                        <line x1="200" y1="50" x2="200" y2="600" stroke="#34495e" stroke-width="2"/>
+                        <line x1="600" y1="50" x2="600" y2="600" stroke="#34495e" stroke-width="2"/>
+                        <line x1="1000" y1="50" x2="1000" y2="600" stroke="#34495e" stroke-width="2"/>
+                        
+                        <!-- Headers -->
+                        <text x="200" y="35" text-anchor="middle" fill="#3498db" font-size="16" font-weight="bold">Client</text>
+                        <text x="600" y="35" text-anchor="middle" fill="#e74c3c" font-size="16" font-weight="bold">MITM Proxy</text>
+                        <text x="1000" y="35" text-anchor="middle" fill="#27ae60" font-size="16" font-weight="bold">Server</text>
+                        
+                        <!-- Normal forward -->
+                        <text x="100" y="100" text-anchor="start" fill="#2c3e50" font-size="13" font-weight="bold">1. Client sends message:</text>
+                        
+                        <line x1="200" y1="130" x2="600" y2="150" stroke="#3498db" stroke-width="2" marker-end="url(#arrow)"/>
+                        <rect x="320" y="120" width="160" height="40" fill="#d6eaf8" stroke="#3498db" stroke-width="2" rx="5"/>
+                        <text x="400" y="138" text-anchor="middle" fill="#3498db" font-size="11" font-weight="bold">CLIENT_DATA</text>
+                        <text x="400" y="153" text-anchor="middle" fill="#3498db" font-size="9">Direction: C→S, Round: R</text>
+                        
+                        <!-- Proxy operations -->
+                        <text x="100" y="210" text-anchor="start" fill="#e74c3c" font-size="13" font-weight="bold">2. Attacker reflects + forwards:</text>
+                        
+                        <rect x="610" y="230" width="180" height="50" fill="#fadbd8" stroke="#e74c3c" stroke-width="2" rx="5"/>
+                        <text x="700" y="250" text-anchor="middle" fill="#e74c3c" font-size="12" font-weight="bold">Duplicate Message</text>
+                        <text x="700" y="268" text-anchor="middle" fill="#e74c3c" font-size="10">Send to server AND client</text>
+                        
+                        <!-- Forward to server (success) -->
+                        <line x1="600" y1="300" x2="1000" y2="320" stroke="#27ae60" stroke-width="3" marker-end="url(#arrowGreen)"/>
+                        <text x="800" y="308" text-anchor="middle" fill="#27ae60" font-size="11" font-weight="bold">Forward to server ✓</text>
+                        
+                        <rect x="1010" y="330" width="180" height="50" fill="#d5f4e6" stroke="#27ae60" stroke-width="2" rx="5"/>
+                        <text x="1100" y="350" text-anchor="middle" fill="#27ae60" font-size="11" font-weight="bold">Correct Direction</text>
+                        <text x="1100" y="368" text-anchor="middle" fill="#27ae60" font-size="10">C-&gt;S message at server</text>
+                        
+                        <!-- Reflect back to client (fail) -->
+                        <text x="100" y="430" text-anchor="start" fill="#e74c3c" font-size="13" font-weight="bold">3. Reflected message to client:</text>
+                        
+                        <line x1="600" y1="460" x2="200" y2="480" stroke="#e74c3c" stroke-width="3" stroke-dasharray="5,5" marker-end="url(#arrowRed2)"/>
+                        <rect x="320" y="450" width="160" height="40" fill="#fadbd8" stroke="#e74c3c" stroke-width="2" rx="5"/>
+                        <text x="400" y="468" text-anchor="middle" fill="#e74c3c" font-size="11" font-weight="bold">REFLECTED Copy</text>
+                        <text x="400" y="483" text-anchor="middle" fill="#e74c3c" font-size="9">Direction: C→S (WRONG!)</text>
+                        
+                        <rect x="10" y="500" width="380" height="80" fill="#fadbd8" stroke="#e74c3c" stroke-width="3" rx="5"/>
+                        <text x="200" y="525" text-anchor="middle" fill="#e74c3c" font-size="12" font-weight="bold">Direction Mismatch!</text>
+                        <text x="200" y="545" text-anchor="middle" fill="#c0392b" font-size="10">Client expects: Direction = S-&gt;C</text>
+                        <text x="200" y="563" text-anchor="middle" fill="#c0392b" font-size="10">Received: Direction = C-&gt;S</text>
+                        <text x="200" y="577" text-anchor="middle" fill="#e74c3c" font-size="11" font-weight="bold">TERMINATE SESSION</text>
+                    </svg>
+                    
+                    <div class="description">
+                        <strong>Attack Mechanism:</strong> The attacker intercepts a client message and sends it both to its intended 
+                        destination (server) and back to the sender (client). This attempts to confuse the client by making it process 
+                        its own message.
+                    </div>
+                    
+                    <div class="defense">
+                        <strong>Defense:</strong> Every message contains an explicit direction field in its header. Client messages have 
+                        Direction=CLIENT_TO_SERVER, while server messages have Direction=SERVER_TO_CLIENT. The client's verification 
+                        logic checks that received messages have the correct direction (S→C). When it receives its own reflected message 
+                        with direction C→S, the mismatch is detected and the session terminates immediately.
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+        
+        <footer>
+            <p><strong>Secure Network Protocol - SNS Lab Assignment</strong></p>
+            <p>Document Generated: 22 January 2026</p>
+            <p>All attacks are successfully detected and blocked by the protocol's cryptographic protections</p>
+        </footer>
+    </div>
+</body>
+</html>
